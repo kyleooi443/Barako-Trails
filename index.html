@@ -4,7 +4,7 @@
 <head>
 
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#123B50">
   <script>document.documentElement.classList.add('js');</script>
   <title>Barako Trails</title>
@@ -767,7 +767,7 @@
 
               <fieldset class="planner-field">
                 <legend><span>02</span> How many days?</legend>
-                <div class="chip-row">
+                <div class="chip-row chip-row--segmented">
                   <input type="radio" name="days" id="days-short" value="short">
                   <label for="days-short">1–2 days</label>
 
@@ -781,7 +781,7 @@
 
               <fieldset class="planner-field">
                 <legend><span>03</span> What is your pace?</legend>
-                <div class="chip-row">
+                <div class="chip-row chip-row--segmented">
                   <input type="radio" name="pace" id="pace-slow" value="slow">
                   <label for="pace-slow">Slow &amp; scenic</label>
 
@@ -792,11 +792,7 @@
                   <label for="pace-adventure">Adventure-led</label>
                 </div>
               </fieldset>
-
-              <button class="btn btn--dark planner-submit" type="submit">Update my itinerary</button>
             </form>
-
-              <button class="btn btn--text copy-itinerary" type="button" id="copyItinerary">Copy itinerary</button>
 
             <div class="planner-result" id="plannerResult" aria-live="polite">
 
@@ -810,6 +806,8 @@
               </ol>
               <p class="result-note">Estimates and suggestions only. Check weather, boat schedules, and local advisories before you go.</p>
             </div>
+
+            <button class="btn btn--dark share-itinerary" type="button" id="shareItinerary">Share itinerary</button>
           </div>
             </div>
           </div>
@@ -1019,13 +1017,13 @@
   <!-- Back to top -->
 
   <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
 
   <!-- ============================== DESTINATION MODAL ============================== -->
 
   <dialog class="modal destination-modal" id="destinationModal" aria-labelledby="destinationTitle">
-    <button class="modal-close" type="button" data-close-modal aria-label="Close destination details">
-    </button>
+    <button class="modal-close" type="button" data-close-modal aria-label="Close destination details">Close</button>
     <div class="modal-grid">
       <div class="modal-media">
         <img id="destinationImage" src="assets/images/dest-taal.jpg" alt="Taal Volcano rising above Taal Lake" width="1280" height="851">
@@ -1053,17 +1051,18 @@
   <dialog class="lightbox" id="lightbox" aria-labelledby="lightboxCaption">
     <div class="lightbox-top">
       <p class="lightbox-counter" id="lightboxCounter">01 / 15</p>
-      <button class="lightbox-close" type="button" id="lightboxClose" aria-label="Close gallery">
-      </button>
+      <button class="lightbox-close" type="button" id="lightboxClose" aria-label="Close gallery">Close</button>
     </div>
     <div class="lightbox-stage">
       <button class="lightbox-nav lightbox-prev" type="button" id="lightboxPrev" aria-label="Previous image">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <figure class="lightbox-figure">
         <img id="lightboxImage" src="assets/images/dest-laiya.jpg" alt="Laiya Beach along the San Juan coastline">
         <figcaption id="lightboxCaption">Laiya Beach · San Juan</figcaption>
       </figure>
       <button class="lightbox-nav lightbox-next" type="button" id="lightboxNext" aria-label="Next image">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
     <p class="lightbox-hint">Use ← → to navigate · Esc to close</p>
@@ -1072,8 +1071,7 @@
   <!-- ============================== CREDITS MODAL ============================== -->
 
   <dialog class="modal credits-modal" id="creditsModal" aria-labelledby="creditsTitle">
-    <button class="modal-close" type="button" data-close-modal aria-label="Close photo credits">
-    </button>
+    <button class="modal-close" type="button" data-close-modal aria-label="Close photo credits">Close</button>
     <div class="credits-body">
       <p class="section-label">Photography</p>
       <h2 id="creditsTitle">Photo credits</h2>

@@ -695,9 +695,9 @@
   const plannerResult = $('#plannerResult');
 
   const dayMeta = {
-    short: { label: '1–2 days', title: '1–2 day' },
-    mid: { label: '3–4 days', title: '3–4 day' },
-    long: { label: '5+ days', title: '5+ day' }
+    short: { label: '1–2 days', title: '1–2 day', count: 2 },
+    mid: { label: '3–4 days', title: '3–4 day', count: 3 },
+    long: { label: '5+ days', title: '5+ day', count: 5 }
   };
 
   const landscapeMeta = {
@@ -825,46 +825,119 @@
     }
   };
 
-  function renderItinerary({ animate = false } = {}) {
-    if (!plannerForm || !plannerResult) return;
+  /* Adventure-led adds the first of these that is not already on the route. */
+  const adventureExtras = {
+    beach: [
+      { name: 'Anilao', detail: 'Mabini · snorkel or dive the Verde Island Passage' },
+      { name: 'Verde Island', detail: 'Batangas City · a boat crossing into the passage' }
+    ],
+    mountain: [
+      { name: 'Gulugod Baboy', detail: 'Mabini · grassland ridges above the coast' },
+      { name: 'Mt. Manabu', detail: 'Santo Tomas · a forested walk and simple campsite' },
+      { name: 'Fortune Island', detail: 'Nasugbu · cliff paths and a ruined lighthouse' }
+    ],
+    heritage: [
+      { name: 'Casa de Segunda', detail: 'Lipa · a preserved 19th-century home' },
+      { name: 'San Sebastian Cathedral', detail: 'Lipa · a landmark in coffee country' },
+      { name: 'Taal public market', detail: 'Taal · panutsa and local sweets' }
+    ],
+    nature: [
+      { name: 'Anilao', detail: 'Mabini · reefs, dive boats, and warm water' },
+      { name: 'Verde Island', detail: 'Batangas City · a boat crossing into the passage' },
+      { name: 'Masasa Beach', detail: 'Tingloy · an early boat and a full island day' }
+    ],
+    food: [
+      { name: 'Gotong Batangas', detail: 'Batangas City · a gingery local breakfast' },
+      { name: 'Sinaing na Tulingan', detail: 'Batangas · bullet tuna, slow-cooked in clay' },
+      { name: 'Taal Heritage Town', detail: 'Taal · walk off lunch among ancestral houses' }
+    ]
+  };
 
-    const landscapeInput = $('input[name="landscape"]:checked', plannerForm);
-    const daysInput = $('input[name="days"]:checked', plannerForm);
-    const paceInput = $('input[name="pace"]:checked', plannerForm);
+  const destinationIdByTitle = Object.fromEntries(
+    Object.entries(destinations).map(([id, destination]) => [destination.title, id])
+  );
 
-    const landscape = landscapeInput ? landscapeInput.value : 'beach';
-    const days = daysInput ? daysInput.value : 'mid';
-    const pace = paceInput ? paceInput.value : 'balanced';
+  let currentPlan = null;
 
-    const stops = (itineraries[landscape] && itineraries[landscape][days]) || [];
+  function buildPlan() {
+    const choice = (name, fallback) => {
+      const input = $(`input[name="${name}"]:checked`, plannerForm);
+      return input ? input.value : fallback;
+    };
+
+    const landscape = choice('landscape', 'beach');
+    const days = choice('days', 'mid');
+    const pace = choice('pace', 'balanced');
+
     const landscapeInfo = landscapeMeta[landscape] || landscapeMeta.beach;
     const dayInfo = dayMeta[days] || dayMeta.mid;
     const paceInfo = paceMeta[pace] || paceMeta.balanced;
 
-    const title = `A ${dayInfo.title} ${landscapeInfo.title}`;
-    const sub = `${paceInfo.label} pace · ${stops.length} suggested stop${
-      stops.length === 1 ? '' : 's'
-    }`;
+    let stops = ((itineraries[landscape] && itineraries[landscape][days]) || []).slice();
 
-    const stopMarkup = stops
-      .map(
-        (stop, index) => `
+    if (pace === 'slow' && stops.length > 2) stops = stops.slice(0, -1);
+
+    if (pace === 'adventure') {
+      const extra = (adventureExtras[landscape] || []).find(
+        (candidate) => !stops.some((stop) => stop.name === candidate.name)
+      );
+      if (extra) stops.push(extra);
+    }
+
+    /* One stop a day while there are days to spare; otherwise share days evenly. */
+    const dayCount = dayInfo.count;
+    stops = stops.map((stop, index) => ({
+      ...stop,
+      day: stops.length <= dayCount ? index + 1 : Math.floor((index * dayCount) / stops.length) + 1
+    }));
+
+    const lastDay = stops.length ? stops[stops.length - 1].day : 0;
+    const freeDays = lastDay < dayCount
+      ? (lastDay + 1 === dayCount ? `Day ${dayCount}` : `Days ${lastDay + 1}–${dayCount}`)
+      : '';
+
+    return {
+      title: `A ${dayInfo.title} ${landscapeInfo.title}`,
+      sub: `${paceInfo.label} pace · ${stops.length} stop${stops.length === 1 ? '' : 's'} over ${dayCount} days`,
+      stops,
+      freeDays,
+      tip: paceInfo.tip
+    };
+  }
+
+  function renderItinerary({ animate = false } = {}) {
+    if (!plannerForm || !plannerResult) return;
+
+    const plan = buildPlan();
+    currentPlan = plan;
+
+    const stopMarkup = plan.stops
+      .map((stop, index) => {
+        const newDay = index === 0 || plan.stops[index - 1].day !== stop.day;
+        const id = destinationIdByTitle[stop.name];
+        const name = id
+          ? `<button type="button" class="stop-link" data-stop-destination="${id}">${stop.name}</button>`
+          : stop.name;
+
+        return `
           <li>
-            <span>${pad(index + 1)}</span>
-            <div>
-              <strong>${stop.name}</strong>
-              <small>${stop.detail}</small>
-            </div>
-          </li>`
-      )
+            ${newDay ? `<span class="stop-day">Day ${stop.day}</span>` : ''}
+            <strong>${name}</strong>
+            <small>${stop.detail}</small>
+          </li>`;
+      })
       .join('');
+
+    const freeMarkup = plan.freeDays
+      ? `<li class="is-free"><span class="stop-day">${plan.freeDays}</span><strong>Free time</strong><small>Rest, or return to a favourite stop.</small></li>`
+      : '';
 
     plannerResult.innerHTML = `
       <p class="result-kicker">A starting point</p>
-      <h4>${title}</h4>
-      <p class="result-sub">${sub}</p>
-      <ol class="result-stops">${stopMarkup}</ol>
-      <p class="result-note">${paceInfo.tip} Suggestions only — confirm schedules, permits, sea conditions, and current rates locally.</p>
+      <h4>${plan.title}</h4>
+      <p class="result-sub">${plan.sub}</p>
+      <ol class="result-stops">${stopMarkup}${freeMarkup}</ol>
+      <p class="result-note">${plan.tip} Suggestions only — confirm schedules, permits, sea conditions, and current rates locally.</p>
     `;
 
     plannerResult.classList.remove('is-updated');
@@ -873,6 +946,16 @@
       void plannerResult.offsetWidth;
       plannerResult.classList.add('is-updated');
     }
+  }
+
+  if (plannerResult) {
+    plannerResult.addEventListener('click', (event) => {
+      const link = event.target.closest('[data-stop-destination]');
+      if (!link) return;
+
+      renderDestination(link.dataset.stopDestination);
+      openDialog(destinationModal, link);
+    });
   }
 
   if (plannerForm) {
@@ -932,31 +1015,48 @@
     });
   }
 
-  const copyItinerary = $('#copyItinerary');
-  if (copyItinerary && plannerResult) {
-    copyItinerary.addEventListener('click', async () => {
-      const stops = $$('.result-stops li', plannerResult).map((item, index) => {
-        const name = $('strong', item);
-        return `${pad(index + 1)}. ${name ? name.textContent.trim() : item.textContent.trim()}`;
-      });
+  const shareItinerary = $('#shareItinerary');
 
-      const text = [
-        $('.result-kicker', plannerResult)?.textContent.trim(),
-        $('h4', plannerResult)?.textContent.trim(),
-        $('.result-sub', plannerResult)?.textContent.trim(),
-        ...stops,
-        $('.result-note', plannerResult)?.textContent.trim()
-      ].filter(Boolean).join('\n');
+  function itineraryText(plan) {
+    return [
+      plan.title,
+      plan.sub,
+      ...plan.stops.map((stop) => `Day ${stop.day}: ${stop.name} — ${stop.detail}`),
+      plan.freeDays ? `${plan.freeDays}: free time` : '',
+      'Suggestions only — confirm schedules, permits, sea conditions, and current rates locally.'
+    ].filter(Boolean).join('\n');
+  }
+
+  if (shareItinerary) {
+    const label = shareItinerary.textContent;
+    let resetTimer;
+
+    const flash = (message) => {
+      shareItinerary.textContent = message;
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        shareItinerary.textContent = label;
+      }, 1800);
+    };
+
+    shareItinerary.addEventListener('click', async () => {
+      if (!currentPlan) return;
+      const text = itineraryText(currentPlan);
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: currentPlan.title, text });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
 
       try {
         await navigator.clipboard.writeText(text);
-        const original = copyItinerary.textContent;
-        copyItinerary.textContent = 'Copied!';
-        window.setTimeout(() => {
-          copyItinerary.textContent = original;
-        }, 1800);
+        flash('Copied to clipboard');
       } catch (error) {
-        copyItinerary.textContent = 'Copy unavailable';
+        flash('Sharing unavailable');
       }
     });
   }

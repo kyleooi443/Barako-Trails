@@ -131,7 +131,7 @@
     background: rgba(10, 39, 54, 0.78);
     color: rgba(255, 255, 255, 0.82);
     font-family: var(--font-body);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1.4;
     text-align: right;
@@ -267,28 +267,6 @@
     transform-origin: left center;
     pointer-events: none;
   }
-
-  .has-story .result-stops {
-    position: relative;
-  }
-
-  .has-story .result-stops::before {
-    content: "";
-    position: absolute;
-    top: 18px;
-    bottom: 18px;
-    left: 13px;
-    width: 1px;
-    background: rgba(217, 130, 80, 0.55);
-    transform: scaleY(0);
-    transform-origin: top center;
-    transition: transform 0.65s var(--ease);
-    pointer-events: none;
-  }
-
-  .has-story .planner-result.is-updated .result-stops::before {
-    transform: scaleY(1);
-  }
 }
 
 @media (min-width: 1024px) {
@@ -303,5 +281,23 @@
       scroll-snap-align: start;
       scroll-snap-stop: normal;
     }
+  }
+}
+
+/* Phones: steps take their natural height and never fade, so there are no
+   blank screen-tall gaps and no washed-out text below the active step. */
+@media (max-width: 767px) {
+  .scene-step {
+    min-height: 0;
+    padding-block: 40px;
+  }
+
+  .hero .scene-step {
+    min-height: 100svh;
+  }
+
+  .has-story .scene-step {
+    opacity: 1;
+    transform: none;
   }
 }

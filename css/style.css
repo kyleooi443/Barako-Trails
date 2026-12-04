@@ -53,14 +53,11 @@
   /* Text & lines */
   --ink-75: rgba(32, 35, 34, 0.75);
   --ink-65: rgba(32, 35, 34, 0.65);
-  --ink-55: rgba(32, 35, 34, 0.55);
-  --ink-45: rgba(32, 35, 34, 0.45);
   --line: rgba(32, 35, 34, 0.14);
   --line-strong: rgba(32, 35, 34, 0.24);
   --light-85: rgba(248, 248, 245, 0.85);
   --light-70: rgba(248, 248, 245, 0.7);
   --light-50: rgba(248, 248, 245, 0.5);
-  --light-30: rgba(248, 248, 245, 0.3);
   --light-line: rgba(248, 248, 245, 0.18);
 
   /* Typography */
@@ -69,7 +66,7 @@
   --font-hero: "Barabara", "Barlow", sans-serif;
 
   /* Layout */
-  --gutter: clamp(20px, 4.2vw, 72px);
+  --gutter: max(clamp(20px, 4.2vw, 72px), env(safe-area-inset-left), env(safe-area-inset-right));
   --shell-max: 1440px;
   --section-y: clamp(88px, 9vw, 150px);
   --header-h: 82px;
@@ -246,7 +243,7 @@ address {
   align-items: center;
   gap: 12px;
   margin-bottom: clamp(20px, 2.4vw, 30px);
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.64rem;
   font-weight: 500;
   line-height: 1.4;
@@ -264,7 +261,7 @@ address {
 .section-aside {
   max-width: 340px;
   padding-bottom: 8px;
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.9rem;
   line-height: 1.75;
 }
@@ -345,7 +342,7 @@ address {
   min-height: 0;
   padding: 8px 0;
   border-color: transparent;
-  color: var(--ink-55);
+  color: var(--ink-65);
 }
 
 .btn--text:hover {
@@ -405,17 +402,30 @@ address {
   inset: 0 0 auto;
   z-index: 100;
   padding: 22px 0;
+  padding-top: calc(22px + env(safe-area-inset-top));
   color: var(--white);
 }
 
 .site-header.is-scrolled {
   padding: 11px 0;
+  padding-top: calc(11px + env(safe-area-inset-top));
   background: rgba(248, 248, 245, 0.94);
   color: var(--ocean-ink);
-  box-shadow: 0 2px 10px rgba(18, 59, 80, 0.1);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  box-shadow: 0 1px 0 rgba(18, 59, 80, 0.08);
+}
 
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .site-header.is-scrolled {
+    background: rgba(248, 248, 245, 0.72);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-header.is-scrolled {
+    background: var(--white);
+  }
 }
 
 .nav-shell {
@@ -455,7 +465,7 @@ address {
   display: flex;
   align-items: flex-start;
   flex-direction: column;
-  padding: clamp(105px, 17vh, 160px) var(--gutter) 38px;
+  padding: clamp(105px, 17vh, 160px) var(--gutter) calc(38px + env(safe-area-inset-bottom));
   overflow-y: auto;
   background: var(--ocean-ink);
   color: var(--white);
@@ -518,7 +528,7 @@ body.nav-open .site-header {
 .nav-mobile-note {
   margin-top: auto;
   padding-top: 46px;
-  color: var(--light-30);
+  color: var(--light-50);
   font-family: var(--font-display);
   font-size: 1.15rem;
   line-height: 1.5;
@@ -734,7 +744,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   margin-top: 13px;
   padding-top: 11px;
   border-top: 1px solid var(--line);
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.53rem;
   font-weight: 500;
   line-height: 1.5;
@@ -805,7 +815,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .stat-label {
   margin-top: 10px;
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.52rem;
   font-weight: 500;
   line-height: 1.5;
@@ -814,7 +824,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .stats-note {
   margin-top: 16px;
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.68rem;
   line-height: 1.65;
 }
@@ -854,7 +864,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   gap: 9px;
   padding: 9px 13px;
   border: 1px solid var(--line);
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.6rem;
   font-weight: 500;
   line-height: 1.3;
@@ -884,7 +894,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .filter-count {
   flex-shrink: 0;
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.56rem;
   text-transform: uppercase;
 }
@@ -1468,7 +1478,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   margin: clamp(52px, 7vw, 88px) auto 0;
   padding-top: 28px;
   border-top: 1px solid var(--line);
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-family: var(--font-display);
   font-size: clamp(1.05rem, 1.4vw, 1.25rem);
   font-style: italic;
@@ -1532,7 +1542,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   margin-top: 11px;
   padding-top: 9px;
   border-top: 1px solid var(--line);
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.5rem;
   font-weight: 500;
   line-height: 1.5;
@@ -1549,7 +1559,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 .guide-note p {
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.7rem;
   line-height: 1.65;
 }
@@ -1589,7 +1599,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .planner-head > p:last-child {
   margin-top: 9px;
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.8rem;
 }
 
@@ -1610,7 +1620,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   width: 100%;
   margin-bottom: 11px;
   padding: 0;
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.55rem;
   font-weight: 500;
   line-height: 1.5;
@@ -1640,11 +1650,11 @@ body.nav-open .menu-toggle span:nth-child(3) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 9px 13px;
   border: 1px solid var(--line);
   color: var(--ink-65);
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   line-height: 1.3;
   cursor: pointer;
 }
@@ -1665,9 +1675,27 @@ body.nav-open .menu-toggle span:nth-child(3) {
   outline-offset: 3px;
 }
 
-.planner-submit {
+/* Days and pace read as iOS-style segmented controls: equal segments, one row. */
+.chip-row--segmented {
+  display: grid;
+  max-width: 32rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0;
+}
+
+.chip-row--segmented label + input + label {
+  margin-left: -1px;
+}
+
+.chip-row--segmented label {
+  padding-inline: 6px;
+  text-align: center;
+}
+
+.share-itinerary {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 16px;
 }
 
 .planner-result {
@@ -1697,7 +1725,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .result-sub {
   margin-top: 5px;
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.62rem;
   line-height: 1.5;
   text-transform: uppercase;
@@ -1708,25 +1736,24 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 .result-stops li {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-top: 1px solid rgba(18, 59, 80, 0.12);
 }
 
-.result-stops li > span {
+.stop-day {
+  display: block;
+  margin-bottom: 2px;
   color: var(--rust);
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-style: italic;
-  line-height: 1.5;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .result-stops strong {
   display: block;
   color: var(--black);
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -1734,14 +1761,41 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .result-stops small {
   display: block;
   margin-top: 2px;
-  color: var(--ink-55);
-  font-size: 0.7rem;
+  color: var(--ink-65);
+  font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.result-stops .is-free strong {
+  color: var(--ink-65);
+}
+
+/* A stop with a destination page opens it. The hit area grows to 44px
+   without changing the row's visual height. */
+.stop-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -11px;
+  padding: 0;
+  border: 0;
+  color: var(--ocean);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgba(18, 59, 80, 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.stop-link:hover {
+  color: var(--rust);
 }
 
 .result-note {
   margin-top: 13px;
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.64rem;
   line-height: 1.6;
 }
@@ -1774,7 +1828,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .guide-fact p {
   margin-top: 9px;
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.8rem;
   line-height: 1.75;
 }
@@ -1871,7 +1925,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .gallery-credit {
   margin-top: 24px;
-  color: var(--light-30);
+  color: var(--light-50);
   font-size: 0.62rem;
   text-align: center;
 }
@@ -1970,7 +2024,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
    ========================================================================== */
 
 .site-footer {
-  padding: clamp(70px, 8vw, 110px) 0 28px;
+  padding: clamp(70px, 8vw, 110px) 0 calc(28px + env(safe-area-inset-bottom));
   background: var(--ocean-ink);
   color: var(--white);
 }
@@ -2047,7 +2101,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .placeholder-note {
   margin-top: 12px;
-  color: var(--light-30);
+  color: var(--light-50);
   font-size: 0.6rem;
   line-height: 1.55;
 }
@@ -2237,7 +2291,7 @@ dialog::backdrop {
 }
 
 .modal-section h3 {
-  color: var(--ink-45);
+  color: var(--ink-65);
   font-size: 0.53rem;
   font-weight: 500;
   text-transform: uppercase;
@@ -2273,7 +2327,7 @@ dialog::backdrop {
   padding: 14px 16px;
   border-left: 2px solid var(--orange);
   background: var(--sand-pale);
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.72rem;
   line-height: 1.65;
 }
@@ -2306,7 +2360,7 @@ dialog::backdrop {
 .credits-intro,
 .credits-footnote {
   margin-top: 14px;
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.78rem;
   line-height: 1.7;
 }
@@ -2326,7 +2380,7 @@ dialog::backdrop {
 .credits-list li {
   padding: 10px 0;
   border-bottom: 1px solid rgba(32, 35, 34, 0.08);
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.66rem;
   line-height: 1.55;
 }
@@ -2475,7 +2529,7 @@ dialog::backdrop {
   right: 0;
   bottom: 16px;
   left: 0;
-  color: var(--light-30);
+  color: var(--light-50);
   font-size: 0.54rem;
   text-align: center;
   text-transform: uppercase;
@@ -2575,7 +2629,7 @@ html {
   display: flex;
   align-items: flex-start;
   flex-direction: column;
-  padding: clamp(105px, 17vh, 160px) var(--gutter) 38px;
+  padding: clamp(105px, 17vh, 160px) var(--gutter) calc(38px + env(safe-area-inset-bottom));
   overflow-y: auto;
   background: var(--ocean-ink);
   color: var(--white);
@@ -2734,7 +2788,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   gap: 9px;
   padding: 9px 13px;
   border: 1px solid var(--line);
-  color: var(--ink-55);
+  color: var(--ink-65);
   font-size: 0.6rem;
   font-weight: 500;
   line-height: 1.3;
@@ -2853,16 +2907,6 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 .chip-row label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 9px 13px;
-  border: 1px solid var(--line);
-  color: var(--ink-65);
-  font-size: 0.68rem;
-  line-height: 1.3;
-  cursor: pointer;
   transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease), color 0.25s var(--ease);
 }
 
@@ -2916,8 +2960,8 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .back-to-top {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: calc(22px + env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
   z-index: 90;
   display: grid;
   width: 46px;
@@ -2948,8 +2992,6 @@ body.nav-open .menu-toggle span:nth-child(3) {
   right: 14px;
   z-index: 6;
   display: grid;
-  width: 44px;
-  height: 44px;
   place-items: center;
   border: 1px solid var(--line);
   background: rgba(248, 248, 245, 0.94);
@@ -2959,8 +3001,6 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .lightbox-close {
   display: grid;
-  width: 46px;
-  height: 46px;
   place-items: center;
   border: 1px solid var(--light-line);
   color: var(--white);
@@ -3033,6 +3073,11 @@ body.nav-open .menu-toggle span:nth-child(3) {
 @keyframes resultIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 
 @keyframes modalIn {
@@ -3776,7 +3821,6 @@ body.nav-open .menu-toggle span:nth-child(3) {
   .chip-row label {
     flex: 1 1 auto;
     padding: 9px 10px;
-    font-size: 0.64rem;
   }
 
   .gallery-grid {
@@ -3814,8 +3858,8 @@ body.nav-open .menu-toggle span:nth-child(3) {
   }
 
   .lightbox-nav {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   .lightbox-figure img {
@@ -3831,10 +3875,10 @@ body.nav-open .menu-toggle span:nth-child(3) {
   }
 
   .back-to-top {
-    right: 14px;
-    bottom: 14px;
-    width: 42px;
-    height: 42px;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -3858,57 +3902,133 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 /* ==========================================================================
-   Small-screen readability & touch targets
+   Readability & touch targets (Apple HIG)
+   --------------------------------------------------------------------------
+   Labels never drop below 12px (HIG caption size), body copy reads at 16px
+   (17px on phones, the iOS Body size), and touch controls are at least 44px.
    ========================================================================== */
 
+.hero-eyebrow,
+.btn,
+.section-label,
+.intro-figure figcaption,
+.stat-label,
+.stats-note,
+.filter,
+.filter span,
+.card-tag,
+.card-location,
+.text-link,
+.tag-list li,
+.culture-feature-index,
+.culture-chapter-label,
+.food-tag,
+.food-note,
+.food-footnote,
+.guide-figure figcaption,
+.best-time-label,
+.planner-eyebrow,
+.planner-field legend,
+.chip-row label,
+.result-kicker,
+.result-sub,
+.result-note,
+.gallery-caption span,
+.gallery-credit,
+.closing-eyebrow,
+.footer-column h3,
+.placeholder-note,
+.footer-bottom,
+.nav-plan,
+.scroll-cue,
+.modal-tag,
+.modal-location,
+.modal-note,
+.credits-list li,
+.lightbox-counter,
+.scroll-cue span,
+.modal-section h3,
+.modal-close,
+.lightbox-close,
+.lightbox-hint,
+.lightbox-figure figcaption,
+.season-tab,
+.skip-link,
+.back-to-top,
+.footer-bottom p,
+.credits-list strong {
+  font-size: 0.75rem;
+}
+
+.intro-copy > p,
+.destination-card--feature .card-desc,
+.culture-feature p,
+.culture-chapter > p:last-child,
+.food-content > p:not(.food-note),
+.food-card--feature .food-content > p:not(.food-note),
+.closing-copy,
+.hero-desc,
+.section-aside,
+.section-note,
+.stats-note,
+.card-desc,
+.experience-copy p,
+.culture-chapter p,
+.food-content p,
+.guide-intro,
+.guide-note p,
+.season-note,
+.result-note,
+.guide-fact p,
+.footer-statement,
+.modal-desc,
+.modal-note,
+.credits-intro,
+.credits-footnote {
+  font-size: 1rem;
+}
+
+/* Footnotes and legal lines use the 14px footnote size. */
+.food-footnote,
+.footer-bottom p {
+  font-size: 0.875rem;
+}
+
 @media (max-width: 640px) {
-  .hero-eyebrow,
-  .btn,
-  .section-label,
-  .intro-figure figcaption,
-  .stat-label,
-  .stats-note,
-  .filter,
-  .filter span,
-  .card-tag,
-  .card-location,
-  .text-link,
-  .tag-list li,
-  .culture-feature-index,
-  .culture-chapter-label,
-  .food-tag,
-  .food-note,
-  .food-footnote,
-  .guide-figure figcaption,
-  .best-time-label,
-  .planner-eyebrow,
-  .planner-field legend,
-  .chip-row label,
-  .result-kicker,
-  .result-sub,
-  .result-note,
-  .gallery-caption span,
-  .gallery-credit,
-  .closing-eyebrow,
-  .footer-column h3,
-  .placeholder-note,
-  .footer-bottom,
-  .nav-plan,
-  .scroll-cue,
-  .modal-tag,
-  .modal-location,
-  .modal-note,
-  .credits-list li,
-  .lightbox-counter {
-    font-size: 0.75rem;
+  .intro-copy > p,
+  .destination-card--feature .card-desc,
+  .culture-feature p,
+  .culture-chapter > p:last-child,
+  .food-content > p:not(.food-note),
+  .food-card--feature .food-content > p:not(.food-note),
+  .closing-copy,
+  .hero-desc,
+  .section-aside,
+  .section-note,
+  .card-desc,
+  .experience-copy p,
+  .culture-chapter p,
+  .food-content p,
+  .guide-intro,
+  .guide-fact p,
+  .modal-desc {
+    font-size: 1.0625rem;
   }
 
-  .brand {
-    min-height: 44px;
+  /* Dialogs become iOS-style bottom sheets that clear the home indicator. */
+  .modal,
+  .destination-modal,
+  .credits-modal {
+    width: 100%;
+    max-height: calc(100svh - env(safe-area-inset-top) - 16px);
+    margin: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 14px 14px 0 0;
+    overscroll-behavior: contain;
   }
 
-  .scroll-cue {
-    min-width: 44px;
+  .modal[open] {
+    animation: sheetUp 0.42s var(--ease) both;
   }
 
   .filter-bar {
@@ -3922,8 +4042,27 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
   .filter {
     flex-shrink: 1;
-    min-height: 44px;
     padding: 10px 12px;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .brand {
+    min-height: 44px;
+  }
+
+  .modal-close,
+  .lightbox-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .scroll-cue {
+    min-width: 44px;
+  }
+
+  .filter {
+    min-height: 44px;
   }
 
   .card-title button {

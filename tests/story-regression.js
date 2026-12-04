@@ -36,7 +36,30 @@ const { assert, createPage, check } = require('./helpers');
     const after = await page.locator('#plannerResult h4').textContent();
     assert.notStrictEqual(before, after, 'planner title did not change');
     assert.match(after, /mountain escape/i);
-    assert.strictEqual(await page.locator('#plannerResult .result-stops li').count(), 5);
+    /* Adventure-led adds a stop to the five-stop long route. */
+    assert.strictEqual(await page.locator('#plannerResult .result-stops li').count(), 6);
+  }));
+
+  results.push(await check('pace changes the route and stops are grouped by day', async () => {
+    await page.locator('label[for="landscape-beach"]').click();
+    await page.locator('label[for="days-mid"]').click();
+    const stopsFor = async (pace) => {
+      await page.locator(`label[for="pace-${pace}"]`).click();
+      return page.locator('#plannerResult .result-stops li:not(.is-free)').count();
+    };
+    const slow = await stopsFor('slow');
+    const balanced = await stopsFor('balanced');
+    const adventure = await stopsFor('adventure');
+    assert.ok(slow < balanced && balanced < adventure, `stops were ${slow}/${balanced}/${adventure}`);
+    assert.strictEqual(await page.locator('#plannerResult .stop-day').first().textContent(), 'Day 1');
+  }));
+
+  results.push(await check('a planner stop opens its destination', async () => {
+    await page.locator('#plannerResult [data-stop-destination="laiya"]').click();
+    assert.strictEqual(await page.locator('#destinationModal').evaluate((el) => el.open), true);
+    assert.strictEqual(await page.locator('#destinationTitle').textContent(), 'Laiya Beach');
+    await page.locator('#destinationModal [data-close-modal]').first().click();
+    await page.waitForTimeout(120);
   }));
 
   results.push(await check('destination modal opens and Close restores focus', async () => {
@@ -132,20 +155,20 @@ const { assert, createPage, check } = require('./helpers');
       assert.strictEqual(active, true);
     }));
 
-    results.push(await check(`tap targets stay at least 40px at ${width}px`, async () => {
+    results.push(await check(`tap targets stay at least 44px at ${width}px`, async () => {
       const small = await mobile.page.evaluate(() => {
-        const selector = 'a.btn, button.btn, .filter, .text-link, .chip-row label, .season-tab, .menu-toggle, .back-to-top, .card-title button, .gallery-item';
+        const selector = 'a.btn, button.btn, .filter, .text-link, .chip-row label, .season-tab, .menu-toggle, .back-to-top, .card-title button, .gallery-item, .stop-link';
         return Array.from(document.querySelectorAll(selector)).filter((el) => {
           const style = getComputedStyle(el);
           const rect = el.getBoundingClientRect();
           return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 &&
-            (rect.width < 40 || rect.height < 40);
+            (rect.width < 44 || rect.height < 44);
         }).length;
       });
       assert.strictEqual(small, 0, `${small} small controls`);
     }));
 
-    results.push(await check(`visible text is at least 11px at ${width}px`, async () => {
+    results.push(await check(`visible text is at least 12px at ${width}px`, async () => {
       const small = await mobile.page.evaluate(() => {
         const offenders = [];
         const visible = (el) => {
@@ -161,7 +184,7 @@ const { assert, createPage, check } = require('./helpers');
             .join(' ')
             .trim();
           if (!own) return;
-          if (parseFloat(getComputedStyle(el).fontSize) < 11) offenders.push(own.slice(0, 30));
+          if (parseFloat(getComputedStyle(el).fontSize) < 12) offenders.push(own.slice(0, 30));
         });
         return offenders;
       });
