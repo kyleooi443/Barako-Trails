@@ -947,6 +947,108 @@ body.nav-open .menu-toggle span:nth-child(3) {
   background: var(--ember-dark);
 }
 
+/* Map promo: a glass notification card at the hero's lower left, aligned
+   with the shell. It links to map.html and has no close button by design. */
+.map-promo {
+  position: absolute;
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  left: max(var(--gutter), calc((100% - var(--shell-max)) / 2));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(360px, calc(100% - var(--gutter) * 2));
+  min-height: 64px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius-m);
+  background: rgba(30, 21, 18, 0.55);
+  color: var(--crema);
+  text-align: left;
+  box-shadow: var(--shadow);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  transition: transform 0.35s var(--spring), background-color 0.25s var(--ease);
+}
+
+.map-promo:hover {
+  background: rgba(30, 21, 18, 0.7);
+}
+
+.map-promo:active {
+  transform: scale(0.97);
+}
+
+.map-sprite {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border-radius: var(--radius-s);
+  background: var(--roast);
+  overflow: visible;
+}
+
+.map-sprite-panel {
+  fill: var(--oat);
+  stroke: var(--bean);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.map-sprite-panel--mid {
+  fill: var(--crema);
+}
+
+.map-sprite-route {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 2.5 3;
+}
+
+.map-sprite-pin path {
+  fill: var(--ember-dark);
+}
+
+.map-sprite-pin circle {
+  fill: var(--espresso);
+}
+
+.map-promo-text {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.map-promo-tag {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ember-dark);
+  color: var(--espresso);
+  font: 600 var(--fs-caption) / 1.2 var(--font-text);
+}
+
+.map-promo strong {
+  font: 600 0.9375rem / 1.3 var(--font-text);
+}
+
+.map-promo-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--on-dark-2);
+}
+
+@media (max-width: 640px) {
+  /* The card spans the hero's foot; the scroll cue gives way to it. */
+  .scroll-cue {
+    display: none;
+  }
+}
+
 /* Province rides over the hero's lower edge like a sheet. */
 .intro {
   position: relative;
@@ -989,6 +1091,26 @@ body.nav-open .menu-toggle span:nth-child(3) {
   .has-story .hero-inner {
     opacity: calc(1 - var(--hero-lift, 0) * 1.4);
   }
+
+  /* The promo arrives like a notification once the headline has settled,
+     and its pin keeps a slow bob to draw the eye. */
+  .map-promo {
+    animation: promo-in 0.7s var(--spring) 1.8s both;
+  }
+
+  .map-sprite-pin {
+    animation: pin-bob 2.4s var(--ease) infinite;
+  }
+}
+
+@keyframes promo-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pin-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
 }
 
 @keyframes hero-settle {
@@ -2000,6 +2122,33 @@ body.nav-open .menu-toggle span:nth-child(3) {
   }
 }
 
+/* ---- map.html: placeholder until the interactive map lands ---- */
+.map-soon {
+  display: grid;
+  min-height: 100svh;
+  padding-block: var(--section-y);
+  place-items: center;
+  text-align: center;
+}
+
+.map-soon-inner {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.map-soon .map-sprite {
+  width: 96px;
+  height: 96px;
+  padding: 10px;
+  border-radius: var(--radius-m);
+}
+
+.map-soon .lead {
+  max-width: 34em;
+}
+
 /* ==========================================================================
    08. Planner
    --------------------------------------------------------------------------
@@ -2824,6 +2973,7 @@ dialog::backdrop {
 /* Reduce Transparency: every glass surface becomes its solid token. */
 @media (prefers-reduced-transparency: reduce) {
   .nav-shell::before,
+  .map-promo,
   .modal-close,
   .card-tag,
   .food-tag,
@@ -2850,6 +3000,7 @@ dialog::backdrop {
   }
 
   .nav-shell::before,
+  .map-promo,
   .btn--glass,
   .tag-list li,
   .gallery-caption,
@@ -2866,6 +3017,7 @@ dialog::backdrop {
 @media print {
   .site-header,
   .scroll-cue,
+  .map-promo,
   .share-itinerary,
   body::before {
     display: none !important;

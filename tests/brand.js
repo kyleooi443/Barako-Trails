@@ -614,7 +614,7 @@ const tasks = {
     /* Text over photos: hide all text, screenshot each text box, and composite
        the text colour over every backdrop pixel. 5th percentile must pass. */
     const groups = [
-      '.hero .hero-eyebrow, .hero .hero-desc, .hero .scroll-cue span:first-child',
+      '.hero .hero-eyebrow, .hero .hero-desc, .hero .scroll-cue span:first-child, .hero .map-promo strong, .hero .map-promo-tag',
       '#experiences .experience-kicker, #experiences .experience-copy > p:not(.experience-kicker), #experiences .experience-copy .text-link',
       '#food .section-head .section-label, #food .section-note, #food .food-footnote',
       '#gallery .section-head .section-label, #gallery .section-aside, #gallery .gallery-credit',
@@ -636,7 +636,14 @@ const tasks = {
             .map((im) => (im.complete ? 0 : new Promise((res) => { im.onload = im.onerror = res; })))));
           const info = await item.evaluate((el) => {
             const cs = getComputedStyle(el);
-            const r = el.getBoundingClientRect();
+            /* Sample the content box: text never sits in padding, and a pill's
+               rounded corners would otherwise count the surface behind it. */
+            const b = el.getBoundingClientRect();
+            const px = (k) => parseFloat(cs[k]) || 0;
+            const r = {
+              x: b.x + px('paddingLeft'), y: b.y + px('paddingTop'),
+              right: b.right - px('paddingRight'), bottom: b.bottom - px('paddingBottom')
+            };
             const x = Math.max(0, r.x);
             const y = Math.max(0, r.y);
             return {
@@ -685,6 +692,43 @@ const tasks = {
       window.scrollTo({ top: document.getElementById(target).offsetTop + add, behavior: 'instant' });
     }, [id, extra]);
     const { browser, page } = await createPage();
+
+    results.push(await check('map promo slides in after the hero loads', async () => {
+      const promo = page.locator('.hero .map-promo');
+      const early = Number(await promo.evaluate((el) => getComputedStyle(el).opacity));
+      await page.waitForTimeout(2600);
+      const late = Number(await promo.evaluate((el) => getComputedStyle(el).opacity));
+      assert.ok(early < 1 && late === 1, `opacity ${early} then ${late}`);
+    }));
+
+    results.push(await check('map page placeholder loads and links home', async () => {
+      const map = await createPage();
+      const res = await map.page.goto(URL.replace('index.html', 'map.html'), { waitUntil: 'load' });
+      const s = {
+        ok: res.ok(),
+        title: await map.page.locator('h1').innerText(),
+        home: await map.page.locator('a[href="index.html"]').count()
+      };
+      const errors = map.consoleErrors;
+      await map.browser.close();
+      assert.ok(s.ok, 'map.html missing');
+      assert.match(s.title, /map/i);
+      assert.ok(s.home >= 1, 'no link back home');
+      assert.deepStrictEqual(errors, []);
+    }));
+
+    results.push(await check('reduced transparency makes the map promo solid', async () => {
+      const raw = await rawPage({ width: 1440, height: 900 });
+      const cdp = await raw.page.context().newCDPSession(raw.page);
+      await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+      await raw.page.goto(URL, { waitUntil: 'load' });
+      const s = await raw.page.locator('.map-promo').evaluate((el) => ({
+        blur: getComputedStyle(el).backdropFilter,
+        bg: getComputedStyle(el).backgroundColor
+      }));
+      await raw.browser.close();
+      assert.deepStrictEqual(s, { blur: 'none', bg: 'rgb(30, 21, 18)' });
+    }));
 
     results.push(await check('no back-to-top button', async () => {
       assert.strictEqual(await page.locator('.back-to-top, #backToTop').count(), 0);
@@ -783,6 +827,31 @@ const tasks = {
     }));
 
     await phone.browser.close();
+
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const promoPage = await createPage({ viewport, reducedMotion: 'reduce' });
+      results.push(await check(`hero map promo links to the map at ${viewport.width}px`, async () => {
+        const p = promoPage.page;
+        const promo = p.locator('.hero a.map-promo');
+        assert.strictEqual(await promo.count(), 1);
+        assert.strictEqual(await promo.getAttribute('href'), 'map.html');
+        assert.strictEqual(await p.locator('.hero').getByRole('link', { name: /batangas map/i }).count(), 1);
+        assert.strictEqual(await promo.locator('button').count(), 0, 'promo has no close button');
+        const s = await p.evaluate(() => {
+          const box = (el) => el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' ? el.getBoundingClientRect() : null;
+          const hit = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          const promoBox = box(document.querySelector('.map-promo'));
+          return {
+            opacity: getComputedStyle(document.querySelector('.map-promo')).opacity,
+            tall: promoBox.height >= 44,
+            onScreen: promoBox.left >= 0 && promoBox.right <= innerWidth && promoBox.top >= 0 && promoBox.bottom <= innerHeight,
+            clear: ['.hero-actions', '.scroll-cue', '.hero-desc', '.site-header .nav-shell'].filter((sel) => hit(promoBox, box(document.querySelector(sel))))
+          };
+        });
+        assert.deepStrictEqual(s, { opacity: '1', tall: true, onScreen: true, clear: [] });
+      }));
+      await promoPage.browser.close();
+    }
 
     /* The two stacked words get a clear gap: ink measured line by line. */
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
