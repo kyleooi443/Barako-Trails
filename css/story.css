@@ -5,17 +5,6 @@
    Motion choreography is added under .has-story in Task 4.
    ========================================================================== */
 
-.experiences,
-.culture,
-.gallery,
-.closing {
-  overflow: visible;
-}
-
-.experiences::before {
-  display: none;
-}
-
 .hero .story-scene {
   width: 100%;
 }
@@ -40,7 +29,7 @@
   z-index: 0;
   height: 100svh;
   overflow: hidden;
-  background: var(--ocean-deep);
+  background: var(--espresso);
   pointer-events: none;
 }
 
@@ -54,7 +43,7 @@
 .scene-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 24, 34, 0.58), rgba(7, 24, 34, 0.42));
+  background: linear-gradient(180deg, rgba(30, 21, 18, 0.55), rgba(30, 21, 18, 0.75));
 }
 
 .scene-content {
@@ -84,6 +73,25 @@
 
 [data-tone="light"] .scene-step + .scene-step {
   margin-top: clamp(56px, 7vw, 104px);
+}
+
+/* Food and Gallery pin their photo as a backdrop while content scrolls over
+   it, so their steps take natural height (no empty intro screens). */
+.food .scene-step,
+.gallery .scene-step {
+  display: block;
+  min-height: 0;
+  padding-block: clamp(24px, 3vw, 40px);
+}
+
+.food .scene-step:first-child,
+.gallery .scene-step:first-child {
+  padding-top: var(--section-y);
+}
+
+.food .scene-step:last-child,
+.gallery .scene-step:last-child {
+  padding-bottom: var(--section-y);
 }
 
 .scene-step > .shell {

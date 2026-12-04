@@ -13,8 +13,8 @@ const { assert, createPage, check, URL } = require('./helpers');
     assert.strictEqual(visual.height, 900);
   }));
 
-  results.push(await check('normal dark steps fill the viewport', async () => {
-    const short = await desktop.page.locator('[data-tone="dark"] .scene-step:not(.scene-step--tall)').evaluateAll((steps, height) =>
+  results.push(await check('pinned moment steps fill the viewport', async () => {
+    const short = await desktop.page.locator('.hero .scene-step, #experiences .scene-step, .closing .scene-step').evaluateAll((steps, height) =>
       steps.filter((step) => Math.round(step.getBoundingClientRect().height) < height).length,
     900
     );

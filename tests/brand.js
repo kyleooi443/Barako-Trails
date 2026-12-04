@@ -258,6 +258,124 @@ const tasks = {
       assert.strictEqual(s.transform, 'none');
     }));
     await browser.close();
+  },
+
+  6: async (results) => {
+    const { browser, page } = await createPage();
+    const ESPRESSO = 'rgb(30, 21, 18)';
+
+    results.push(await check('dark sections are Espresso with Crema text', async () => {
+      const found = await page.evaluate(() => ['#experiences', '#food', '#gallery', '.closing', '.site-footer'].map((sel) => {
+        const cs = getComputedStyle(document.querySelector(sel));
+        return `${sel}|${cs.backgroundColor}|${cs.color}`;
+      }));
+      found.forEach((f) => assert.match(f, new RegExp(`\\|${ESPRESSO.replace(/[()]/g, '\\$&')}\\|${CREMA.replace(/[()]/g, '\\$&')}$`), f));
+    }));
+
+    results.push(await check('only dark scenes pin a visual', async () => {
+      const bad = await page.locator('.scene-visual').evaluateAll((els) => els
+        .filter((el) => !el.closest('[data-tone="dark"]') || getComputedStyle(el).position !== 'sticky').length);
+      assert.strictEqual(bad, 0);
+    }));
+
+    results.push(await check('no numbering in dark sections', async () => {
+      assert.strictEqual(await page.locator('.food-number, .experience-number').count(), 0);
+    }));
+
+    results.push(await check('dark section heads: one label with chapter number', async () => {
+      const bad = await page.evaluate(() => ['#experiences', '#food', '#gallery', '.closing'].filter((sel) => {
+        const labels = document.querySelector(sel).querySelectorAll('.section-label');
+        const num = labels[0] && labels[0].querySelector('.section-num');
+        return labels.length !== 1 || !num || !/^\d\d$/.test(num.textContent);
+      }));
+      assert.deepStrictEqual(bad, []);
+    }));
+
+    results.push(await check('brand name in copyright', async () => {
+      const text = await page.locator('.site-footer').innerText();
+      assert.ok(text.includes('© 2026 Barako Trails'), 'missing brand copyright');
+      assert.ok(!text.includes('© 2026 Batangas'), 'old copyright still there');
+    }));
+
+    results.push(await check('footer wordmark uses Barabara', async () => {
+      assert.match(await page.locator('.footer-wordmark').evaluate((el) => getComputedStyle(el).fontFamily), /^"?Barabara/);
+    }));
+
+    results.push(await check('dark text contrast', async () => {
+      const bad = await page.evaluate(() => {
+        const parse = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+        const over = (top, base) => {
+          const a = top.length > 3 ? top[3] : 1;
+          return [0, 1, 2].map((i) => top[i] * a + base[i] * (1 - a));
+        };
+        const lum = (rgb) => {
+          const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        /* Composite the element's ancestor backgrounds over Espresso. */
+        const backdrop = (el) => {
+          const layers = [];
+          for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+            const bg = parse(getComputedStyle(node).backgroundColor);
+            if (bg.length && (bg.length === 3 || bg[3] > 0)) layers.push(bg);
+            if (bg.length === 3 || bg[3] === 1) break;
+          }
+          return layers.reverse().reduce((base, layer) => over(layer, base), [30, 21, 18]);
+        };
+        const out = [];
+        document.querySelectorAll('[data-tone="dark"] *').forEach((el) => {
+          const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          if (!own || cs.display === 'none' || cs.visibility === 'hidden' || r.width === 0 || el.closest('[aria-hidden="true"]')) return;
+          const bg = backdrop(el);
+          const fg = over(parse(cs.color), bg);
+          const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+          const ratio = (hi + 0.05) / (lo + 0.05);
+          if (ratio < 4.5) out.push(`${el.className || el.tagName}:${ratio.toFixed(2)}`);
+        });
+        return out;
+      });
+      assert.deepStrictEqual(bad, []);
+    }));
+    await browser.close();
+  },
+
+  7: async (results) => {
+    const { browser, page } = await createPage({ viewport: { width: 390, height: 844 } });
+    const control = (sel) => page.locator(sel).evaluate((el) => ({
+      h: el.getBoundingClientRect().height,
+      blur: getComputedStyle(el).backdropFilter
+    }));
+
+    await page.locator('.card-media[data-open-destination="taal"]').click();
+    await page.waitForTimeout(700);
+
+    results.push(await check('destination sheet on phones', async () => {
+      const s = await page.locator('#destinationModal').evaluate((el) => ({
+        radius: getComputedStyle(el).borderRadius,
+        gap: Math.round(window.innerHeight - el.getBoundingClientRect().bottom)
+      }));
+      assert.deepStrictEqual(s, { radius: '20px 20px 0px 0px', gap: 0 });
+    }));
+
+    results.push(await check('modal surface is Crema', async () => {
+      assert.strictEqual(await page.locator('#destinationModal').evaluate((el) => getComputedStyle(el).backgroundColor), CREMA);
+    }));
+
+    results.push(await check('dialog controls are glass and 44px', async () => {
+      const close = await control('#destinationModal .modal-close');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      await page.locator('.gallery-item').first().click();
+      await page.waitForTimeout(500);
+      const prev = await control('#lightboxPrev');
+      for (const c of [close, prev]) {
+        assert.ok(c.h >= 44, `height ${c.h}`);
+        assert.notStrictEqual(c.blur, 'none');
+      }
+    }));
+    await browser.close();
   }
 };
 
