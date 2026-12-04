@@ -515,7 +515,7 @@ const tasks = {
 
     results.push(await check('uppercase only on labels and logo', async () => {
       const s = await page.evaluate(() => {
-        const allowed = '.section-label, .hero-eyebrow, .hero-title, .brand-word, .footer-wordmark';
+        const allowed = '.section-label, .hero-title, .brand-word, .footer-wordmark';
         const upper = [...document.querySelectorAll('body *')].filter((el) => {
           const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
           return own && el.getClientRects().length && getComputedStyle(el).textTransform === 'uppercase';
@@ -614,7 +614,7 @@ const tasks = {
     /* Text over photos: hide all text, screenshot each text box, and composite
        the text colour over every backdrop pixel. 5th percentile must pass. */
     const groups = [
-      '.hero .hero-eyebrow, .hero .hero-desc, .hero .scroll-cue span:first-child, .hero .map-promo strong, .hero .map-promo-tag',
+      '.hero .hero-desc, .hero .scroll-cue span:first-child, .hero .map-promo strong, .hero .map-promo-tag',
       '#experiences .experience-kicker, #experiences .experience-copy > p:not(.experience-kicker), #experiences .experience-copy .text-link',
       '#food .section-head .section-label, #food .section-note, #food .food-footnote',
       '#gallery .section-head .section-label, #gallery .section-aside, #gallery .gallery-credit',
@@ -701,17 +701,17 @@ const tasks = {
       assert.ok(early < 1 && late === 1, `opacity ${early} then ${late}`);
     }));
 
-    results.push(await check('map page placeholder loads and links home', async () => {
+    results.push(await check('map page loads and links home', async () => {
       const map = await createPage();
-      const res = await map.page.goto(URL.replace('index.html', 'map.html'), { waitUntil: 'load' });
+      const res = await map.page.goto(URL.replace('index.html', 'map/'), { waitUntil: 'load' });
       const s = {
         ok: res.ok(),
-        title: await map.page.locator('h1').innerText(),
-        home: await map.page.locator('a[href="index.html"]').count()
+        title: await map.page.locator('h1').textContent(),
+        home: await map.page.locator('a[href="../index.html"]').count()
       };
       const errors = map.consoleErrors;
       await map.browser.close();
-      assert.ok(s.ok, 'map.html missing');
+      assert.ok(s.ok, 'map/ missing');
       assert.match(s.title, /map/i);
       assert.ok(s.home >= 1, 'no link back home');
       assert.deepStrictEqual(errors, []);
@@ -834,21 +834,27 @@ const tasks = {
         const p = promoPage.page;
         const promo = p.locator('.hero a.map-promo');
         assert.strictEqual(await promo.count(), 1);
-        assert.strictEqual(await promo.getAttribute('href'), 'map.html');
-        assert.strictEqual(await p.locator('.hero').getByRole('link', { name: /batangas map/i }).count(), 1);
+        assert.strictEqual(await promo.getAttribute('href'), 'map/');
+        assert.strictEqual(await p.locator('.hero').getByRole('link', { name: /batangas memory/i }).count(), 1);
         assert.strictEqual(await promo.locator('button').count(), 0, 'promo has no close button');
         const s = await p.evaluate(() => {
           const box = (el) => el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' ? el.getBoundingClientRect() : null;
           const hit = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
           const promoBox = box(document.querySelector('.map-promo'));
+          const title = box(document.querySelector('.hero-title'));
           return {
             opacity: getComputedStyle(document.querySelector('.map-promo')).opacity,
             tall: promoBox.height >= 44,
             onScreen: promoBox.left >= 0 && promoBox.right <= innerWidth && promoBox.top >= 0 && promoBox.bottom <= innerHeight,
-            clear: ['.hero-actions', '.scroll-cue', '.hero-desc', '.site-header .nav-shell'].filter((sel) => hit(promoBox, box(document.querySelector(sel))))
+            /* It heads the centred hero column, like a notification under the nav. */
+            aboveTitle: promoBox.bottom <= title.top,
+            noEyebrow: !document.querySelector('.hero-eyebrow') && !/katagalugan/i.test(document.querySelector('.hero').textContent),
+            centred: Math.abs(promoBox.left + promoBox.width / 2 - innerWidth / 2) <= 2,
+            scrollCue: Boolean(box(document.querySelector('.scroll-cue'))),
+            clear: ['.hero-title', '.hero-actions', '.scroll-cue', '.hero-desc', '.site-header .nav-shell'].filter((sel) => hit(promoBox, box(document.querySelector(sel))))
           };
         });
-        assert.deepStrictEqual(s, { opacity: '1', tall: true, onScreen: true, clear: [] });
+        assert.deepStrictEqual(s, { opacity: '1', tall: true, onScreen: true, aboveTitle: true, noEyebrow: true, centred: true, scrollCue: true, clear: [] });
       }));
       await promoPage.browser.close();
     }
@@ -858,7 +864,7 @@ const tasks = {
       const hero = await createPage({ viewport, reducedMotion: 'reduce' });
       results.push(await check(`hero words have breathing room at ${viewport.width}px`, async () => {
         const p = hero.page;
-        await p.addStyleTag({ content: '.hero-media,.hero-scrim,.site-header,.hero-eyebrow,.hero-desc,.hero-actions,.scroll-cue{visibility:hidden!important}' });
+        await p.addStyleTag({ content: '.hero-media,.hero-scrim,.site-header,.map-promo,.hero-desc,.hero-actions,.scroll-cue{visibility:hidden!important}' });
         await p.waitForTimeout(80);
         const box = await p.locator('.hero-title').boundingBox();
         const fs = await p.locator('.hero-title').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
