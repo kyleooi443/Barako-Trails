@@ -254,12 +254,12 @@
     box-shadow: inset 2px 0 0 var(--chapter-accent, var(--sand));
   }
 
-  .has-story .site-header::after {
+  .has-story .nav-shell::after {
     content: "";
     position: absolute;
-    right: 0;
+    right: 28px;
     bottom: 0;
-    left: 0;
+    left: 28px;
     height: 2px;
     background: var(--chapter-accent, transparent);
     opacity: 0.7;
@@ -273,7 +273,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .has-story {
       scroll-snap-type: y proximity;
-      scroll-padding-top: calc(var(--header-h, 82px) + 20px);
+      scroll-padding-top: calc(var(--header-h, 68px) + 20px);
     }
 
     /* Snap at section boundaries so anchor navigation keeps its header offset. */

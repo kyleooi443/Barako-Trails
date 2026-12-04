@@ -69,7 +69,7 @@
   --gutter: max(clamp(20px, 4.2vw, 72px), env(safe-area-inset-left), env(safe-area-inset-right));
   --shell-max: 1440px;
   --section-y: clamp(88px, 9vw, 150px);
-  --header-h: 82px;
+  --header-h: 68px;
 }
 
 /* ==========================================================================
@@ -397,44 +397,77 @@ address {
    05. Header & navigation
    ========================================================================== */
 
+/* The header is only a positioning layer; the bar itself floats as a capsule.
+   Clicks pass through the gap around it. */
 .site-header {
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
-  padding: 22px 0;
-  padding-top: calc(22px + env(safe-area-inset-top));
+  padding-top: calc(12px + env(safe-area-inset-top));
   color: var(--white);
+  pointer-events: none;
 }
 
 .site-header.is-scrolled {
-  padding: 11px 0;
-  padding-top: calc(11px + env(safe-area-inset-top));
-  background: rgba(248, 248, 245, 0.94);
   color: var(--ocean-ink);
-  box-shadow: 0 1px 0 rgba(18, 59, 80, 0.08);
-}
-
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .site-header.is-scrolled {
-    background: rgba(248, 248, 245, 0.72);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .site-header.is-scrolled {
-    background: var(--white);
-  }
 }
 
 .nav-shell {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 30px;
-  width: min(var(--shell-max), calc(100% - (var(--gutter) * 2)));
+  width: min(1120px, calc(100% - (var(--gutter) * 2)));
+  min-height: 56px;
   margin-inline: auto;
+  padding: 6px 6px 6px 22px;
+  pointer-events: auto;
+}
+
+/* The glass lives on a pseudo-element: a backdrop-filter on .nav-shell itself
+   would trap the fixed full-screen menu inside the capsule. */
+.nav-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid rgba(248, 248, 245, 0.2);
+  border-radius: 999px;
+  background: rgba(8, 32, 44, 0.6);
+  box-shadow: 0 10px 30px rgba(8, 32, 44, 0.18);
+  transition: background-color 0.45s var(--ease), border-color 0.45s var(--ease), opacity 0.3s var(--ease);
+}
+
+.site-header.is-scrolled .nav-shell::before {
+  border-color: rgba(18, 59, 80, 0.1);
+  background: rgba(248, 248, 245, 0.94);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .nav-shell::before {
+    background: rgba(8, 32, 44, 0.28);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  .site-header.is-scrolled .nav-shell::before {
+    background: rgba(248, 248, 245, 0.72);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav-shell::before {
+    background: var(--ocean-ink);
+  }
+
+  .site-header.is-scrolled .nav-shell::before {
+    background: var(--white);
+  }
+}
+
+body.nav-open .nav-shell::before {
+  opacity: 0;
 }
 
 .brand {
@@ -480,11 +513,7 @@ body.nav-open .primary-nav {
 
 body.nav-open .site-header.is-scrolled,
 body.nav-open .site-header {
-  background: transparent;
   color: var(--white);
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .nav-list {
@@ -2617,9 +2646,10 @@ html {
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
-  padding: 22px 0;
+  padding-top: calc(12px + env(safe-area-inset-top));
   color: var(--white);
-  transition: background-color 0.45s var(--ease), color 0.45s var(--ease), padding 0.45s var(--ease), box-shadow 0.45s var(--ease), backdrop-filter 0.45s var(--ease);
+  pointer-events: none;
+  transition: color 0.45s var(--ease);
 }
 
 .primary-nav {
@@ -2647,12 +2677,7 @@ body.nav-open .primary-nav {
 
 body.nav-open .site-header.is-scrolled,
 body.nav-open .site-header {
-  background: transparent;
   color: var(--white);
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition: background-color 0.45s var(--ease), color 0.45s var(--ease), padding 0.45s var(--ease), box-shadow 0.45s var(--ease), backdrop-filter 0s;
 }
 
 .nav-link {
@@ -3455,16 +3480,9 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 /* ---- Large phone / small tablet ---- */
 @media (max-width: 768px) {
-  :root {
-    --header-h: 68px;
-  }
-
-  .site-header {
-    padding: 16px 0;
-  }
-
-  .site-header.is-scrolled {
-    padding: 10px 0;
+  .nav-shell {
+    width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    padding-left: 18px;
   }
 
   .brand-word {
