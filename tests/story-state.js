@@ -27,7 +27,7 @@ const { assert, createPage, check } = require('./helpers');
   });
 
   results.push(await check('active chapter is province', async () => {
-    assert.strictEqual(first.chapter, '02 The province');
+    assert.strictEqual(first.chapter, 'The province');
   }));
 
   results.push(await check('active step is an integer index', async () => {
@@ -37,11 +37,6 @@ const { assert, createPage, check } = require('./helpers');
 
   results.push(await check('scene progress is between 0 and 1', async () => {
     assert.ok(first.progress >= 0 && first.progress <= 1, `progress was ${first.progress}`);
-  }));
-
-  results.push(await check('navbar chapter shows 02', async () => {
-    const num = await page.locator('.nav-chapter-num').textContent();
-    assert.strictEqual(num, '02');
   }));
 
   results.push(await check('one scene step is marked active', async () => {

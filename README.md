@@ -19,7 +19,7 @@ index.html              Page structure, sections, dialogs, inline SVG icons
 css/style.css           Brand system: tokens, type, components, sections, motion, preferences
 css/story.css           Pinned scroll scenes for the dark, photo-led sections
 js/script.js            Navigation, filters, planner, lightbox, reveals, card tilt, dialogs
-js/story.js             Scroll scene state, hero lift, navbar tone and chapter
+js/story.js             Scroll scene state, hero lift, navbar tone
 assets/images/          32 local photographs (Wikimedia Commons)
 assets/fonts/           Barabara (the wordmark face)
 assets/icons/favicon.svg
@@ -29,7 +29,8 @@ tests/                  Playwright checks (brand system and scrollytelling)
 ## Features
 
 - One brand system: Barabara wordmark, Fraunces headings, system text; a kapeng-barako palette (Espresso, Roast, Bean, Crema, Oat, Ember) in a fixed light/dark section rhythm
-- Floating glass navbar whose tone follows the section beneath it, with the current chapter and its progress
+- Floating glass navbar whose tone follows the section beneath it
+- Dark mode toggle in the navbar: follows the system setting until you choose, and remembers the choice
 - Hero that lifts into a rounded card as Province slides up over it
 - Pinned full-bleed photo scenes for the dark sections; light sections scroll as plain flow
 - Headlines that rise line by line, images that open through a rounded mask, scroll-linked image drift, and a slight desktop card tilt

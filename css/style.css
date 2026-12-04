@@ -40,6 +40,25 @@
   --glass-light: rgba(245, 237, 227, 0.72);
   --glass-dark: rgba(30, 21, 18, 0.45);
 
+  /* Paper roles: what light sections, cards, controls and dialogs are drawn
+     with. Dark mode re-points them below; dark sections keep their own
+     Espresso and Crema whatever the theme. */
+  --paper: var(--crema);
+  --paper-2: var(--oat);
+  --ink: var(--espresso);
+  --hairline: rgba(30, 21, 18, 0.08);
+  --edge: rgba(30, 21, 18, 0.16);
+  --edge-strong: rgba(30, 21, 18, 0.32);
+  --inset: rgba(30, 21, 18, 0.07);
+  --accent: var(--ember);
+  --accent-hover: #93441A;
+  --accent-soft: rgba(168, 80, 31, 0.45);
+  --on-accent: var(--crema);
+  --muted: var(--bean);
+  --thumb: var(--crema);
+  --glass: var(--glass-light);
+  color-scheme: light;
+
   /* Barabara is the logo; Fraunces carries headings; the system font
      (San Francisco on Apple, Inter elsewhere) carries text and controls. */
   --font-logo: "Barabara", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
@@ -76,6 +95,30 @@
   }
 }
 
+/* Dark mode (navbar toggle, else the system setting). Screen only: paper
+   always prints light. */
+@media screen {
+  html[data-theme="dark"] {
+    --paper: var(--espresso);
+    --paper-2: var(--roast);
+    --ink: var(--crema);
+    --ink-2: var(--on-dark-2);
+    --line: var(--line-dark);
+    --hairline: var(--line-dark);
+    --edge: rgba(245, 237, 227, 0.2);
+    --edge-strong: rgba(245, 237, 227, 0.4);
+    --inset: rgba(30, 21, 18, 0.45);
+    --accent: var(--ember-dark);
+    --accent-hover: #EA8A52;
+    --accent-soft: rgba(224, 122, 63, 0.5);
+    --on-accent: var(--espresso);
+    --muted: var(--on-dark-2);
+    --thumb: var(--bean);
+    --glass: var(--glass-dark);
+    color-scheme: dark;
+  }
+}
+
 /* ==========================================================================
    02. Base
    ========================================================================== */
@@ -96,8 +139,8 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--crema);
-  color: var(--espresso);
+  background: var(--paper);
+  color: var(--ink);
   font: 400 var(--fs-body) / 1.6 var(--font-text);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -180,7 +223,7 @@ address {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -247,7 +290,7 @@ h1, h2, h3, h4 {
 .title-1 em {
   font-style: italic;
   font-weight: 400;
-  color: var(--ember);
+  color: var(--accent);
 }
 
 [data-tone="dark"] .display em,
@@ -280,11 +323,8 @@ h1, h2, h3, h4 {
   color: var(--on-dark-2);
 }
 
-/* The one uppercase label per section head, led by its chapter number. */
+/* The one uppercase label per section head. */
 .section-label {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   color: var(--ink-2);
   font: 600 var(--fs-caption) / 1 var(--font-text);
   letter-spacing: 0.08em;
@@ -293,17 +333,6 @@ h1, h2, h3, h4 {
 
 [data-tone="dark"] .section-label {
   color: var(--on-dark-2);
-}
-
-.section-num {
-  color: var(--ember);
-  font: italic 400 1.25rem / 1 var(--font-head);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-[data-tone="dark"] .section-num {
-  color: var(--ember-dark);
 }
 
 /* Logo type: Barabara is reserved for the wordmark and the hero. */
@@ -342,12 +371,12 @@ h1, h2, h3, h4 {
 }
 
 .btn--primary {
-  background: var(--ember);
-  color: var(--crema);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn--primary:hover {
-  background: #93441A;
+  background: var(--accent-hover);
 }
 
 [data-tone="dark"] .btn--primary {
@@ -360,8 +389,8 @@ h1, h2, h3, h4 {
 }
 
 .btn--secondary {
-  background: var(--oat);
-  color: var(--espresso);
+  background: var(--paper-2);
+  color: var(--ink);
 }
 
 .btn--glass {
@@ -382,12 +411,12 @@ h1, h2, h3, h4 {
 }
 
 .btn--text:hover {
-  color: var(--espresso);
+  color: var(--ink);
 }
 
 .text-link,
 .inline-link {
-  color: var(--ember);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -406,23 +435,7 @@ h1, h2, h3, h4 {
 }
 
 
-/* Glass is for floating things only; tone follows the section beneath. */
-.glass {
-  background: var(--glass-light);
-  border: 1px solid rgba(30, 21, 18, 0.08);
-  color: var(--espresso);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-}
-
-[data-tone="dark"] .glass,
-.glass[data-tone="dark"] {
-  background: var(--glass-dark);
-  border-color: var(--line-dark);
-  color: var(--crema);
-}
-
-/* Filters: pills with a count badge. */
+/* Filters: plain pills. */
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -432,31 +445,18 @@ h1, h2, h3, h4 {
 .filter {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
-  padding: 0 8px 0 18px;
-  border: 1px solid rgba(30, 21, 18, 0.16);
+  padding: 0 18px;
+  border: 1px solid var(--edge);
   border-radius: var(--radius-pill);
-  color: var(--espresso);
+  color: var(--ink);
   font: 500 0.9375rem / 1 var(--font-text);
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.35s var(--spring), background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease);
 }
 
-.filter span {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-pill);
-  background: var(--oat);
-  font: 600 var(--fs-caption) / 1 var(--font-text);
-  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
-}
-
 .filter:hover {
-  border-color: rgba(30, 21, 18, 0.32);
+  border-color: var(--edge-strong);
 }
 
 .filter:active {
@@ -464,14 +464,9 @@ h1, h2, h3, h4 {
 }
 
 .filter.is-active {
-  background: var(--espresso);
-  border-color: var(--espresso);
-  color: var(--crema);
-}
-
-.filter.is-active span {
-  background: var(--ember-dark);
-  color: var(--espresso);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 /* Chips (radio labels) and segmented controls. */
@@ -495,9 +490,9 @@ h1, h2, h3, h4 {
   justify-content: center;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid rgba(30, 21, 18, 0.16);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-pill);
-  color: var(--espresso);
+  color: var(--ink);
   font: 500 0.9375rem / 1.2 var(--font-text);
   text-align: center;
   cursor: pointer;
@@ -510,13 +505,13 @@ h1, h2, h3, h4 {
 }
 
 .chip-row input:checked + label {
-  background: var(--espresso);
-  border-color: var(--espresso);
-  color: var(--crema);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .chip-row input:focus-visible + label {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -529,7 +524,7 @@ h1, h2, h3, h4 {
   max-width: 30rem;
   padding: 4px;
   border-radius: var(--radius-pill);
-  background: var(--oat);
+  background: var(--paper-2);
 }
 
 .chip-row--segmented label,
@@ -540,7 +535,7 @@ h1, h2, h3, h4 {
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
-  color: var(--bean);
+  color: var(--muted);
   font: 500 0.9375rem / 1.2 var(--font-text);
   text-align: center;
   -webkit-tap-highlight-color: transparent;
@@ -549,15 +544,15 @@ h1, h2, h3, h4 {
 
 .chip-row--segmented input:checked + label,
 .season-tab.is-active {
-  background: var(--crema);
+  background: var(--thumb);
   border-color: transparent;
-  color: var(--espresso);
+  color: var(--ink);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(30, 21, 18, 0.12), 0 3px 8px rgba(30, 21, 18, 0.08);
 }
 
 .season-tab:hover:not(.is-active) {
-  color: var(--espresso);
+  color: var(--ink);
 }
 
 /* Photo tags: small glass pills. */
@@ -578,44 +573,11 @@ h1, h2, h3, h4 {
   backdrop-filter: saturate(180%) blur(14px);
 }
 
-/* Back to top: a 44px glass circle above the home indicator. */
-.back-to-top {
-  position: fixed;
-  right: calc(20px + env(safe-area-inset-right));
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  z-index: 95;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(30, 21, 18, 0.08);
-  border-radius: var(--radius-pill);
-  background: var(--glass-light);
-  color: var(--espresso);
-  box-shadow: var(--shadow);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(10px) scale(0.9);
-  transition: opacity 0.35s var(--ease), transform 0.45s var(--spring), visibility 0.35s;
-}
-
-.back-to-top.is-visible {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-
-.back-to-top:active {
-  transform: scale(0.92);
-}
-
 /* ==========================================================================
    05. Header
    --------------------------------------------------------------------------
-   A floating glass capsule. js/story.js sets #siteHeader[data-tone] to the
-   tone of the section beneath it, and fills .nav-chapter.
+   A floating glass capsule: wordmark, dark mode toggle, menu. js/story.js
+   sets #siteHeader[data-tone] to the tone of the section beneath it.
    ========================================================================== */
 
 /* Sections land with their top under the capsule; their own top padding
@@ -636,13 +598,18 @@ main > section,
 }
 
 .site-header[data-tone="light"] {
-  color: var(--espresso);
+  color: var(--ink);
+}
+
+/* data-tone steers colour only: the tone surfaces must not paint a bar here. */
+.site-header[data-tone] {
+  background: none;
 }
 
 .nav-shell {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 16px;
   width: min(1120px, calc(100% - var(--gutter) * 2));
@@ -668,33 +635,12 @@ main > section,
 }
 
 .site-header[data-tone="light"] .nav-shell::before {
-  border-color: rgba(30, 21, 18, 0.08);
-  background: var(--glass-light);
+  border-color: var(--hairline);
+  background: var(--glass);
   box-shadow: var(--shadow);
 }
 
-/* Chapter progress: an Ember line along the capsule's lower edge. */
-.nav-shell::after {
-  content: "";
-  position: absolute;
-  right: 28px;
-  bottom: 0;
-  left: 28px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ember-dark);
-  opacity: 0.8;
-  transform: scaleX(var(--active-progress, 0));
-  transform-origin: left center;
-  pointer-events: none;
-}
-
-.site-header[data-tone="light"] .nav-shell::after {
-  background: var(--ember);
-}
-
-body.nav-open .nav-shell::before,
-body.nav-open .nav-shell::after {
+body.nav-open .nav-shell::before {
   opacity: 0;
 }
 
@@ -703,8 +649,8 @@ body.nav-open .nav-shell::after {
   z-index: 2;
   display: flex;
   align-items: center;
+  justify-self: start;
   min-height: 44px;
-  transition: opacity 0.35s var(--ease), visibility 0.35s;
 }
 
 .brand-word {
@@ -714,40 +660,6 @@ body.nav-open .nav-shell::after {
   white-space: nowrap;
   /* Barabara's caps sit high in their line box; centre them optically. */
   transform: translateY(0.3em);
-}
-
-.nav-chapter {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: baseline;
-  justify-self: start;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
-  align-content: center;
-  flex-wrap: wrap;
-  white-space: nowrap;
-  transition: opacity 0.35s var(--ease), visibility 0.35s;
-}
-
-.nav-chapter:empty,
-.nav-chapter-num:empty + .nav-chapter-name:empty {
-  visibility: hidden;
-}
-
-.nav-chapter-num {
-  color: var(--ember-dark);
-  font: italic 400 1.0625rem / 1 var(--font-head);
-}
-
-.site-header[data-tone="light"] .nav-chapter-num {
-  color: var(--ember);
-}
-
-.nav-chapter-name {
-  font: 600 0.9375rem / 1 var(--font-text);
 }
 
 /* Menu: a full-screen Espresso overlay at every size. */
@@ -834,6 +746,34 @@ body.nav-open .site-header {
   color: var(--ember-dark);
 }
 
+/* Dark mode toggle: a 44px circle paired with the menu button. */
+.theme-toggle {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border-radius: var(--radius-pill);
+  color: currentColor;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.35s var(--spring);
+}
+
+.theme-toggle:active {
+  transform: scale(0.92);
+}
+
+.theme-icon--sun,
+html[data-theme="dark"] .theme-icon--moon {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-icon--sun {
+  display: block;
+}
+
 /* Hamburger: three lines that turn into an X when open. */
 .menu-toggle {
   position: relative;
@@ -867,34 +807,10 @@ body.nav-open .menu-toggle span:nth-child(3) {
   transform: translateY(-7.5px) rotate(-45deg);
 }
 
-/* Phones: the wordmark and the chapter share one cell and crossfade once
-   the hero has scrolled away. */
 @media (max-width: 640px) {
   .nav-shell {
-    grid-template-columns: 1fr auto;
     width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
     padding-left: 18px;
-  }
-
-  .brand,
-  .nav-chapter {
-    grid-area: 1 / 1;
-  }
-
-  .nav-chapter {
-    margin-left: -12px;
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  body[data-past-hero] .brand {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  body[data-past-hero] .nav-chapter {
-    opacity: 1;
-    visibility: visible;
   }
 
   .brand-word {
@@ -937,8 +853,8 @@ body.nav-open .menu-toggle span:nth-child(3) {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 46%, rgba(30, 21, 18, 0.12) 0%, rgba(30, 21, 18, 0.42) 70%, rgba(30, 21, 18, 0.66) 100%),
-    linear-gradient(180deg, rgba(30, 21, 18, 0.5) 0%, rgba(30, 21, 18, 0.1) 32%, rgba(30, 21, 18, 0.26) 62%, rgba(30, 21, 18, 0.84) 100%);
+    radial-gradient(ellipse at 50% 46%, rgba(30, 21, 18, 0.5) 0%, rgba(30, 21, 18, 0.56) 70%, rgba(30, 21, 18, 0.7) 100%),
+    linear-gradient(180deg, rgba(30, 21, 18, 0.5) 0%, rgba(30, 21, 18, 0.24) 32%, rgba(30, 21, 18, 0.34) 62%, rgba(30, 21, 18, 0.84) 100%);
 }
 
 .hero .scene-step {
@@ -964,9 +880,10 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .hero-title {
   margin-top: 12px;
   /* Barabara's caps rise above their line box. */
-  padding-top: 0.3em;
+  padding-top: 0.22em;
   font-size: var(--fs-display-xl);
-  line-height: 0.94;
+  /* Caps are 0.965em tall: 1.1 leaves a ~0.13em gap between the words. */
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -1037,7 +954,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   margin-top: calc(var(--radius-m) * -1);
   overflow: clip;
   border-radius: var(--radius-m) var(--radius-m) 0 0;
-  background: var(--crema);
+  background: var(--paper);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1102,8 +1019,8 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 [data-tone="light"] {
-  background: var(--crema);
-  color: var(--espresso);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .section-label {
@@ -1161,7 +1078,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--radius-m);
-  background: var(--oat);
+  background: var(--paper-2);
 }
 
 .intro-figure-media img {
@@ -1195,13 +1112,13 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 .intro-copy .lead {
-  color: var(--espresso);
+  color: var(--ink);
 }
 
 .intro-quote {
   margin-top: 40px;
   padding-left: 24px;
-  border-left: 2px solid var(--ember);
+  border-left: 2px solid var(--accent);
 }
 
 .intro-quote p {
@@ -1284,7 +1201,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   min-width: 0;
   padding: 8px;
   border-radius: var(--radius-m);
-  background: var(--oat);
+  background: var(--paper-2);
   transition: transform 0.5s var(--spring), box-shadow 0.4s var(--ease);
 }
 
@@ -1351,8 +1268,8 @@ body.nav-open .menu-toggle span:nth-child(3) {
   align-self: flex-start;
   margin-top: auto;
   padding-top: 14px;
-  color: var(--espresso);
-  text-decoration-color: var(--ember);
+  color: var(--ink);
+  text-decoration-color: var(--accent);
 }
 
 .destination-card--feature .card-content {
@@ -1502,7 +1419,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   margin-top: 20px;
   padding: 16px 18px;
   border-radius: var(--radius-m);
-  background: var(--oat);
+  background: var(--paper-2);
 }
 
 .guide-note p {
@@ -1537,7 +1454,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .guide-fact {
   padding: clamp(20px, 2.4vw, 28px);
   border-radius: var(--radius-m);
-  background: var(--oat);
+  background: var(--paper-2);
 }
 
 .guide-fact h3 {
@@ -1732,6 +1649,18 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .experience-copy .text-link {
   display: inline-block;
   margin-top: 24px;
+  /* Over a photo: Crema text, Ember underline (as on Oat cards). */
+  color: var(--crema);
+  text-decoration-color: var(--ember-dark);
+}
+
+/* Secondary text over photos needs near-full Crema to hold 4.5:1. */
+.hero,
+.experiences,
+.food,
+.gallery,
+.closing {
+  --on-dark-2: rgba(245, 237, 227, 0.92);
 }
 
 /* ---- Food: Roast panels over the pinned bulalo ---- */
@@ -1847,11 +1776,12 @@ body.nav-open .menu-toggle span:nth-child(3) {
   background: var(--roast);
   text-align: left;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.45s var(--spring);
+  transition: transform 0.45s var(--spring), scale 0.2s var(--ease);
 }
 
+/* scale, not transform: the desktop tilt owns transform. */
 .gallery-item:active {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 
 .gallery-item--hero {
@@ -1891,7 +1821,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   padding: 8px 12px;
   border: 1px solid var(--line-dark);
   border-radius: var(--radius-s);
-  background: rgba(30, 21, 18, 0.6);
+  background: rgba(30, 21, 18, 0.78);
   color: var(--crema);
   pointer-events: none;
   -webkit-backdrop-filter: saturate(180%) blur(14px);
@@ -1920,7 +1850,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .closing-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(30, 21, 18, 0.55), rgba(30, 21, 18, 0.8));
+  background: linear-gradient(180deg, rgba(30, 21, 18, 0.72), rgba(30, 21, 18, 0.86));
 }
 
 .closing-media {
@@ -1975,9 +1905,11 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .footer-wordmark {
   display: inline-block;
-  padding-top: 0.3em;
-  font-size: clamp(3rem, 8vw, 6.5rem);
-  line-height: 0.9;
+  /* Barabara's caps rise above their line box. */
+  padding-top: 0.22em;
+  font-size: clamp(2.25rem, 4.4vw, 4rem);
+  /* Caps are 0.965em tall: 1.1 leaves a ~0.13em gap, as in the hero. */
+  line-height: 1.1;
 }
 
 .footer-tagline {
@@ -2078,7 +2010,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .planner {
   padding: clamp(20px, 3.6vw, 44px);
   border-radius: var(--radius-m);
-  background: var(--oat);
+  background: var(--paper-2);
 }
 
 .planner-eyebrow {
@@ -2098,7 +2030,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 /* Title-size Ember counts as large text, so it passes on Oat. */
 .planner-head h3 em {
-  color: var(--ember);
+  color: var(--accent);
   font-style: italic;
   font-weight: 400;
 }
@@ -2121,26 +2053,18 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 .planner-field legend {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   margin-bottom: 12px;
   padding: 0;
   font-weight: 600;
 }
 
-.planner-field legend span {
-  color: var(--ember);
-  font: italic 400 1.5rem / 1 var(--font-head);
-}
-
 /* On the Oat panel the segmented track needs its own shade. */
 .planner .chip-row--segmented {
-  background: rgba(30, 21, 18, 0.07);
+  background: var(--inset);
 }
 
 .planner .chip-row label {
-  border-color: rgba(30, 21, 18, 0.18);
+  border-color: var(--edge);
 }
 
 .planner .chip-row--segmented label {
@@ -2151,7 +2075,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   margin-top: clamp(24px, 3vw, 32px);
   padding: clamp(20px, 3vw, 32px);
   border-radius: var(--radius-m);
-  background: var(--crema);
+  background: var(--paper);
 }
 
 .result-kicker {
@@ -2188,7 +2112,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   left: 6px;
   width: 2px;
   border-radius: 2px;
-  background: var(--ember);
+  background: var(--accent);
   transform-origin: top center;
 }
 
@@ -2206,9 +2130,9 @@ body.nav-open .menu-toggle span:nth-child(3) {
   left: -30px;
   width: 14px;
   height: 14px;
-  border: 2px solid var(--ember);
+  border: 2px solid var(--accent);
   border-radius: 50%;
-  background: var(--crema);
+  background: var(--paper);
 }
 
 .result-stops .is-free::before {
@@ -2216,7 +2140,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 .stop-day {
-  color: var(--ember);
+  color: var(--accent);
   font: italic 400 1.125rem / 1.3 var(--font-head);
 }
 
@@ -2232,14 +2156,14 @@ body.nav-open .menu-toggle span:nth-child(3) {
   font-weight: 600;
   text-align: left;
   text-decoration: underline;
-  text-decoration-color: rgba(168, 80, 31, 0.45);
+  text-decoration-color: var(--accent-soft);
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
   transition: text-decoration-color 0.2s var(--ease);
 }
 
 .stop-link:hover {
-  text-decoration-color: var(--ember);
+  text-decoration-color: var(--accent);
 }
 
 .result-stops small {
@@ -2295,7 +2219,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
    ========================================================================== */
 
 dialog {
-  color: var(--espresso);
+  color: var(--ink);
 }
 
 dialog::backdrop {
@@ -2315,7 +2239,7 @@ dialog::backdrop {
   overscroll-behavior: contain;
   border: 0;
   border-radius: var(--radius-m);
-  background: var(--crema);
+  background: var(--paper);
   box-shadow: 0 30px 80px rgba(30, 21, 18, 0.35);
 }
 
@@ -2331,10 +2255,10 @@ dialog::backdrop {
   min-width: 44px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid rgba(30, 21, 18, 0.08);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
-  background: var(--glass-light);
-  color: var(--espresso);
+  background: var(--glass);
+  color: var(--ink);
   font: 600 var(--fs-footnote) / 1 var(--font-text);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
@@ -2429,7 +2353,7 @@ dialog::backdrop {
   left: 0;
   width: 7px;
   height: 7px;
-  border: 1.5px solid var(--ember);
+  border: 1.5px solid var(--accent);
   border-radius: 50%;
 }
 
@@ -2437,7 +2361,7 @@ dialog::backdrop {
   margin-top: 22px;
   padding: 14px 16px;
   border-radius: var(--radius-s);
-  background: var(--oat);
+  background: var(--paper-2);
   color: var(--ink-2);
   font-size: var(--fs-footnote);
   line-height: 1.6;
@@ -2497,12 +2421,12 @@ dialog::backdrop {
 
 .credits-list strong {
   display: block;
-  color: var(--espresso);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .credits-list a {
-  color: var(--ember);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2760,6 +2684,8 @@ dialog::backdrop {
 
   /* Images open through a growing rounded mask. */
   .js [data-reveal] img {
+    /* inset() to inset() interpolates; inset() to none would snap. */
+    clip-path: inset(0 round 0);
     transition: clip-path 1.1s var(--ease) var(--reveal-delay, 0ms);
   }
 
@@ -2793,7 +2719,7 @@ dialog::backdrop {
   .food-card,
   .gallery-item {
     transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
-    transition: transform 0.6s var(--spring), box-shadow 0.4s var(--ease);
+    transition: transform 0.6s var(--spring), box-shadow 0.4s var(--ease), scale 0.2s var(--ease);
   }
 
   .destination-card:hover,
@@ -2803,9 +2729,10 @@ dialog::backdrop {
   }
 }
 
+/* Individual translate/scale, so a hover transform: scale() still composes. */
 @keyframes drift {
-  from { transform: translateY(-4%) scale(1.08); }
-  to { transform: translateY(4%) scale(1.08); }
+  from { translate: 0 -4%; scale: 1.08; }
+  to { translate: 0 4%; scale: 1.08; }
 }
 
 @keyframes card-in {
@@ -2870,7 +2797,7 @@ dialog::backdrop {
   }
 
   .filter {
-    padding-left: 14px;
+    padding-inline: 14px;
   }
 }
 
@@ -2897,8 +2824,6 @@ dialog::backdrop {
 /* Reduce Transparency: every glass surface becomes its solid token. */
 @media (prefers-reduced-transparency: reduce) {
   .nav-shell::before,
-  .glass,
-  .back-to-top,
   .modal-close,
   .card-tag,
   .food-tag,
@@ -2913,19 +2838,18 @@ dialog::backdrop {
     backdrop-filter: none;
   }
 
-  .glass,
-  .back-to-top,
   .modal-close,
+  .site-header[data-tone="light"] .nav-shell::before {
+    background: var(--paper);
+  }
+
   .card-tag,
   .food-tag,
-  .modal-tag,
-  .site-header[data-tone="light"] .nav-shell::before {
+  .modal-tag {
     background: var(--crema);
   }
 
   .nav-shell::before,
-  [data-tone="dark"] .glass,
-  .glass[data-tone="dark"],
   .btn--glass,
   .tag-list li,
   .gallery-caption,
@@ -2941,7 +2865,6 @@ dialog::backdrop {
 
 @media print {
   .site-header,
-  .back-to-top,
   .scroll-cue,
   .share-itinerary,
   body::before {
@@ -2963,5 +2886,26 @@ dialog::backdrop {
   [data-reveal] img {
     transform: none !important;
     clip-path: none !important;
+  }
+
+  /* Ink on paper: dark chapters print Espresso on white, photos above text. */
+  [data-tone="dark"],
+  [data-tone="dark"] * {
+    background-color: transparent !important;
+    color: var(--espresso) !important;
+  }
+
+  [data-tone="dark"] :is(em, .text-link) {
+    color: var(--ember) !important;
+  }
+
+  .story-scene {
+    display: block;
+  }
+
+  .hero-scrim,
+  .scene-scrim,
+  .closing-scrim {
+    display: none;
   }
 }

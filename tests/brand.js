@@ -111,9 +111,7 @@ const tasks = {
       window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + 200, behavior: 'instant' });
     }, id);
     const nav = (page) => page.evaluate(() => ({
-      tone: document.getElementById('siteHeader').dataset.tone,
-      num: document.querySelector('.nav-chapter-num').textContent,
-      name: document.querySelector('.nav-chapter-name').textContent
+      tone: document.getElementById('siteHeader').dataset.tone
     }));
 
     const { browser, page } = await createPage();
@@ -128,11 +126,14 @@ const tasks = {
       assert.deepStrictEqual(tones, ['light', 'dark', 'light', 'dark']);
     }));
 
-    results.push(await check('navbar shows the current chapter', async () => {
+    results.push(await check('navbar has no chapter text or progress line', async () => {
       await into(page, 'culture');
       await page.waitForTimeout(150);
-      const n = await nav(page);
-      assert.deepStrictEqual([n.num, n.name], ['05', 'Culture']);
+      const s = await page.evaluate(() => ({
+        chapter: document.querySelectorAll('.nav-chapter, .nav-chapter-name').length,
+        line: getComputedStyle(document.querySelector('.nav-shell'), '::after').content
+      }));
+      assert.deepStrictEqual(s, { chapter: 0, line: 'none' });
     }));
 
     results.push(await check('chapter rail and bottom bar are gone', async () => {
@@ -141,25 +142,36 @@ const tasks = {
     }));
     await browser.close();
 
-    results.push(await check('deep link sets tone and chapter on load', async () => {
-      const raw = await rawPage({ width: 1440, height: 900 });
-      await raw.page.goto(`${URL}#food`, { waitUntil: 'load' });
-      await raw.page.waitForTimeout(200);
-      const n = await nav(raw.page);
+    results.push(await check('deep link paints the right navbar tone from the first frame', async () => {
+      /* Log the header after every painted frame, from before any script runs. */
+      const raw = await rawPage({ width: 1440, height: 900 }, (p) => p.addInitScript(() => {
+        window.__frames = [];
+        const log = () => {
+          const h = document.getElementById('siteHeader');
+          if (h) window.__frames.push([Math.round(window.scrollY), h.dataset.tone || '']);
+          requestAnimationFrame(() => setTimeout(log, 0));
+        };
+        requestAnimationFrame(() => setTimeout(log, 0));
+      }));
+      await raw.page.goto(`${URL}#guide`, { waitUntil: 'load' });
+      await raw.page.waitForTimeout(400);
+      const frames = await raw.page.evaluate(() => window.__frames);
       await raw.browser.close();
-      assert.deepStrictEqual([n.tone, n.num], ['dark', '06']);
+      const away = frames.filter(([y]) => y > 1000);
+      assert.ok(away.length > 0, 'never reached #guide');
+      assert.deepStrictEqual(away.filter(([, tone]) => tone !== 'light'), []);
     }));
 
-    results.push(await check('phone: chapter replaces wordmark past hero', async () => {
+    results.push(await check('phone: wordmark stays past the hero', async () => {
       const phone = await createPage({ viewport: { width: 390, height: 844 } });
       await into(phone.page, 'destinations');
       await phone.page.waitForTimeout(700);
-      const o = await phone.page.evaluate(() => ({
-        chapter: getComputedStyle(document.querySelector('.nav-chapter')).opacity,
-        brand: getComputedStyle(document.querySelector('.brand')).opacity
-      }));
+      const o = await phone.page.evaluate(() => {
+        const cs = getComputedStyle(document.querySelector('.brand'));
+        return { opacity: cs.opacity, visibility: cs.visibility };
+      });
       await phone.browser.close();
-      assert.deepStrictEqual(o, { chapter: '1', brand: '0' });
+      assert.deepStrictEqual(o, { opacity: '1', visibility: 'visible' });
     }));
   },
 
@@ -210,19 +222,28 @@ const tasks = {
       assert.deepStrictEqual(found, LIGHT.map((id) => `${id}|rgb(245, 237, 227)|0`));
     }));
 
-    results.push(await check('one label per section head, with chapter number', async () => {
+    results.push(await check('one unnumbered label per section head', async () => {
       const bad = await page.evaluate((ids) => ids.filter((id) => {
         const labels = document.getElementById(id).querySelectorAll('.section-label');
-        const num = labels[0] && labels[0].querySelector('.section-num');
-        return labels.length !== 1 || !num || !/^\d\d$/.test(num.textContent);
+        return labels.length !== 1 || /\d/.test(labels[0].textContent);
       }), LIGHT);
       assert.deepStrictEqual(bad, []);
     }));
 
-    results.push(await check('no numbering outside chapters and planner', async () => {
-      assert.strictEqual(await page.locator('.card-number, .culture-feature-index, .guide-fact-number').count(), 0);
-      const prefixed = await page.locator('.culture-chapter-label').evaluateAll((els) => els.filter((el) => /^\d/.test(el.textContent.trim())).length);
-      assert.strictEqual(prefixed, 0);
+    results.push(await check('no numbering anywhere', async () => {
+      const found = await page.evaluate(() => {
+        const out = [];
+        if (document.querySelector('.section-num, .nav-chapter-num, .card-number, .culture-feature-index, .guide-fact-number')) out.push('number elements');
+        document.querySelectorAll('[data-chapter]').forEach((el) => {
+          if (/\d/.test(el.dataset.chapter)) out.push(`data-chapter ${el.dataset.chapter}`);
+        });
+        document.querySelectorAll('body *').forEach((el) => {
+          const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ');
+          if (/(^|\s)0\d(\s|$)/.test(own)) out.push(`${el.className || el.tagName}: ${own.slice(0, 24)}`);
+        });
+        return out;
+      });
+      assert.deepStrictEqual(found, []);
     }));
 
     results.push(await check('destination cards are Oat with nested radii', async () => {
@@ -282,11 +303,10 @@ const tasks = {
       assert.strictEqual(await page.locator('.food-number, .experience-number').count(), 0);
     }));
 
-    results.push(await check('dark section heads: one label with chapter number', async () => {
+    results.push(await check('dark section heads: one unnumbered label', async () => {
       const bad = await page.evaluate(() => ['#experiences', '#food', '#gallery', '.closing'].filter((sel) => {
         const labels = document.querySelector(sel).querySelectorAll('.section-label');
-        const num = labels[0] && labels[0].querySelector('.section-num');
-        return labels.length !== 1 || !num || !/^\d\d$/.test(num.textContent);
+        return labels.length !== 1 || /\d/.test(labels[0].textContent);
       }));
       assert.deepStrictEqual(bad, []);
     }));
@@ -316,6 +336,11 @@ const tasks = {
         const backdrop = (el) => {
           const layers = [];
           for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+            /* Header text sits on the capsule's glass over a dark section. */
+            if (node.classList.contains('nav-shell')) {
+              layers.push(parse(getComputedStyle(node, '::before').backgroundColor));
+              break;
+            }
             const bg = parse(getComputedStyle(node).backgroundColor);
             if (bg.length && (bg.length === 3 || bg[3] > 0)) layers.push(bg);
             if (bg.length === 3 || bg[3] === 1) break;
@@ -407,7 +432,7 @@ const tasks = {
     }));
     await browser.close();
 
-    results.push(await check('reveals work without scroll timelines', async () => {
+    results.push(await check('reveals fire on scroll even when JS reports no scroll timelines', async () => {
       const raw = await rawPage({ width: 1440, height: 900 }, (p) => p.addInitScript(() => { CSS.supports = () => false; }));
       await raw.page.goto(URL, { waitUntil: 'load' });
       const height = await raw.page.evaluate(() => document.documentElement.scrollHeight);
@@ -514,6 +539,410 @@ const tasks = {
       assert.deepStrictEqual(tight, []);
     }));
     await browser.close();
+  },
+
+  /* Final whole-branch review fixes. */
+  10: async (results) => {
+    const { browser, page } = await createPage();
+
+    results.push(await check('header paints no band behind the capsule', async () => {
+      const at = async (y) => {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await page.waitForTimeout(150);
+        return page.evaluate(() => getComputedStyle(document.getElementById('siteHeader')).backgroundColor);
+      };
+      const culture = await page.evaluate(() => document.getElementById('culture').offsetTop + 400);
+      assert.deepStrictEqual([await at(0), await at(culture)], ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
+    }));
+
+    results.push(await check('image mask reveal animates', async () => {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(150);
+      await page.locator('.intro-figure').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(120);
+      const clips = await page.locator('.intro-figure img').evaluate((img) =>
+        img.getAnimations().filter((a) => a.transitionProperty === 'clip-path').length
+      );
+      assert.ok(clips > 0, 'no clip-path transition on the revealed image');
+    }));
+
+    results.push(await check('scrolling writes no custom properties on body', async () => {
+      await page.evaluate(() => window.scrollTo({ top: document.getElementById('food').offsetTop + 300, behavior: 'instant' }));
+      await page.waitForTimeout(200);
+      const body = await page.evaluate(() => [...document.body.style].filter((p) => p.startsWith('--')));
+      assert.deepStrictEqual(body, []);
+    }));
+
+    results.push(await check('dark sections print dark text on white', async () => {
+      await page.emulateMedia({ media: 'print' });
+      await page.waitForTimeout(600); /* let colour transitions settle */
+      const low = await page.evaluate(() => {
+        const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        const out = [];
+        for (const el of document.querySelectorAll('[data-tone="dark"] *')) {
+          const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          const cs = getComputedStyle(el);
+          if (!own || cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) continue;
+          const [r, g, b, a = 1] = cs.color.match(/[\d.]+/g).map(Number);
+          const mix = (c) => c * a + 255 * (1 - a);
+          const L = 0.2126 * lin(mix(r)) + 0.7152 * lin(mix(g)) + 0.0722 * lin(mix(b));
+          const ratio = 1.05 / (L + 0.05);
+          if (ratio < 4.5) out.push(`${el.className || el.tagName} ${ratio.toFixed(2)}`);
+        }
+        return [...new Set(out)].slice(0, 10);
+      });
+      await page.emulateMedia({ media: 'screen' });
+      assert.deepStrictEqual(low, []);
+    }));
+    await browser.close();
+
+    const phone = await createPage({ viewport: { width: 390, height: 844 } });
+    await phone.page.evaluate(() => window.scrollTo({ top: document.getElementById('culture').offsetTop + 400, behavior: 'instant' }));
+    await phone.page.waitForTimeout(300);
+    await phone.page.locator('.menu-toggle').click();
+    await phone.page.waitForTimeout(300);
+
+    results.push(await check('menu Tab wraps back to the first control', async () => {
+      await phone.page.locator('.menu-toggle').focus();
+      await phone.page.keyboard.press('Tab');
+      const name = await phone.page.evaluate(() => document.activeElement.className);
+      assert.notStrictEqual(name, 'menu-toggle', 'focus stuck on the menu toggle');
+    }));
+
+    await phone.browser.close();
+
+    /* Text over photos: hide all text, screenshot each text box, and composite
+       the text colour over every backdrop pixel. 5th percentile must pass. */
+    const groups = [
+      '.hero .hero-eyebrow, .hero .hero-desc, .hero .scroll-cue span:first-child',
+      '#experiences .experience-kicker, #experiences .experience-copy > p:not(.experience-kicker), #experiences .experience-copy .text-link',
+      '#food .section-head .section-label, #food .section-note, #food .food-footnote',
+      '#gallery .section-head .section-label, #gallery .section-aside, #gallery .gallery-credit',
+      '#gallery .gallery-caption span, #gallery .gallery-caption strong',
+      '.closing .section-label, .closing .closing-copy'
+    ].join(', ');
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const photo = await createPage({ viewport, reducedMotion: 'reduce' });
+      results.push(await check(`text over photos meets 4.5:1 at ${viewport.width}px`, async () => {
+        const low = [];
+        const items = photo.page.locator(groups);
+        const n = await items.count();
+        for (let i = 0; i < n; i++) {
+          const item = items.nth(i);
+          await item.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await photo.page.waitForTimeout(80);
+          await photo.page.evaluate(() => Promise.all([...document.images]
+            .filter((im) => { const r = im.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })
+            .map((im) => (im.complete ? 0 : new Promise((res) => { im.onload = im.onerror = res; })))));
+          const info = await item.evaluate((el) => {
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            const x = Math.max(0, r.x);
+            const y = Math.max(0, r.y);
+            return {
+              color: cs.color,
+              large: parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && Number(cs.fontWeight) >= 700),
+              text: el.textContent.trim().slice(0, 24),
+              clip: { x, y, width: Math.min(r.right, innerWidth) - x, height: Math.min(r.bottom, innerHeight) - y }
+            };
+          });
+          if (info.clip.width < 2 || info.clip.height < 2) continue;
+          const style = await photo.page.addStyleTag({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}.site-header{visibility:hidden!important}' });
+          const png = await photo.page.screenshot({ clip: info.clip });
+          await style.evaluate((el) => el.remove());
+          const p05 = await photo.page.evaluate(async ({ b64, color }) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${b64}`;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            const [r, g, b, a = 1] = color.match(/[\d.]+/g).map(Number);
+            const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+            const L = (x, y, z) => 0.2126 * lin(x) + 0.7152 * lin(y) + 0.0722 * lin(z);
+            const ratios = [];
+            for (let i = 0; i < d.length; i += 12) {
+              const fg = L(r * a + d[i] * (1 - a), g * a + d[i + 1] * (1 - a), b * a + d[i + 2] * (1 - a));
+              const bg = L(d[i], d[i + 1], d[i + 2]);
+              ratios.push((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05));
+            }
+            ratios.sort((m, k) => m - k);
+            return ratios[Math.floor(0.05 * (ratios.length - 1))];
+          }, { b64: png.toString('base64'), color: info.color });
+          if (p05 < (info.large ? 3 : 4.5)) low.push(`${info.text} ${p05.toFixed(2)}`);
+        }
+        assert.deepStrictEqual(low, []);
+      }));
+      await photo.browser.close();
+    }
+  },
+  /* Follow-ups: deferred minors, no numbering, hero spacing, dark mode. */
+  11: async (results) => {
+    const at = (page, id, extra = 400) => page.evaluate(([target, add]) => {
+      window.scrollTo({ top: document.getElementById(target).offsetTop + add, behavior: 'instant' });
+    }, [id, extra]);
+    const { browser, page } = await createPage();
+
+    results.push(await check('no back-to-top button', async () => {
+      assert.strictEqual(await page.locator('.back-to-top, #backToTop').count(), 0);
+    }));
+
+    results.push(await check('filters carry no counts', async () => {
+      const s = await page.locator('.filter').evaluateAll((els) => ({
+        badges: els.filter((el) => el.querySelector('span')).length,
+        digits: els.filter((el) => /\d/.test(el.textContent)).length
+      }));
+      assert.deepStrictEqual(s, { badges: 0, digits: 0 });
+    }));
+
+    results.push(await check('footer wordmark is smaller with clear line spacing', async () => {
+      const mark = page.locator('.footer-wordmark');
+      await mark.scrollIntoViewIfNeeded();
+      await page.addStyleTag({ content: '.site-header{visibility:hidden!important}' });
+      await page.waitForTimeout(300);
+      const fs = await mark.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const png = await mark.screenshot();
+      /* Longest ink-free band of rows between the two lines, in em. */
+      const band = await page.evaluate(async (b64) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const d = ctx.getImageData(0, 0, c.width, c.height).data;
+        const ink = [];
+        for (let y = 0; y < c.height; y++) {
+          let n = 0;
+          for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4] > 150) n++;
+          ink.push(n > 2);
+        }
+        const first = ink.indexOf(true);
+        const last = ink.lastIndexOf(true);
+        let best = 0;
+        let run = 0;
+        for (let y = first; y <= last; y++) {
+          run = ink[y] ? 0 : run + 1;
+          best = Math.max(best, run);
+        }
+        return best;
+      }, png.toString('base64'));
+      assert.ok(fs <= 64, `font ${fs}px`);
+      assert.ok(band / fs >= 0.1 && band / fs <= 0.2, `gap ${(band / fs).toFixed(3)}em`);
+    }));
+
+    results.push(await check('browser chrome colour is Espresso', async () => {
+      assert.strictEqual(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#1E1512');
+    }));
+
+    results.push(await check('hover zoom survives the scroll drift', async () => {
+      const card = page.locator('.destination-card').nth(1);
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const img = card.locator('.card-media img');
+      const rest = (await img.boundingBox()).width;
+      await card.hover();
+      await page.waitForTimeout(1400);
+      const hovered = (await img.boundingBox()).width;
+      await page.mouse.move(5, 450);
+      assert.ok(hovered / rest > 1.03, `zoom ${(hovered / rest).toFixed(3)}`);
+    }));
+
+    results.push(await check('gallery tiles shrink on press under the tilt', async () => {
+      const tile = page.locator('.gallery-item').nth(1);
+      await tile.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const b = await tile.boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.waitForTimeout(800);
+      const rest = (await tile.boundingBox()).width;
+      await page.mouse.down();
+      await page.waitForTimeout(400);
+      const pressed = (await tile.boundingBox()).width;
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      assert.ok(pressed / rest < 0.99, `press ${(pressed / rest).toFixed(3)}`);
+    }));
+
+    await browser.close();
+
+    const phone = await createPage({ viewport: { width: 390, height: 844 } });
+    results.push(await check('menu opened mid-page highlights the current section', async () => {
+      await at(phone.page, 'culture');
+      await phone.page.waitForTimeout(300);
+      await phone.page.locator('.menu-toggle').click();
+      await phone.page.waitForTimeout(300);
+      assert.strictEqual(await phone.page.locator('.nav-link.is-active').getAttribute('data-nav'), 'culture');
+    }));
+
+    await phone.browser.close();
+
+    /* The two stacked words get a clear gap: ink measured line by line. */
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const hero = await createPage({ viewport, reducedMotion: 'reduce' });
+      results.push(await check(`hero words have breathing room at ${viewport.width}px`, async () => {
+        const p = hero.page;
+        await p.addStyleTag({ content: '.hero-media,.hero-scrim,.site-header,.hero-eyebrow,.hero-desc,.hero-actions,.scroll-cue{visibility:hidden!important}' });
+        await p.waitForTimeout(80);
+        const box = await p.locator('.hero-title').boundingBox();
+        const fs = await p.locator('.hero-title').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        const ext = [];
+        for (const n of [1, 2]) {
+          const tag = await p.addStyleTag({ content: `.hero-line:not(:nth-child(${n})){visibility:hidden!important}` });
+          await p.waitForTimeout(80);
+          const png = await p.screenshot({ clip: { x: box.x, y: box.y - 40, width: box.width, height: box.height + 80 } });
+          await tag.evaluate((el) => el.remove());
+          ext.push(await p.evaluate(async (b64) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${b64}`;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            let top = -1;
+            let bottom = -1;
+            for (let y = 0; y < c.height; y++) {
+              let ink = 0;
+              for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4] > 150) ink++;
+              if (ink > 2) { if (top < 0) top = y; bottom = y; }
+            }
+            return [top, bottom];
+          }, png.toString('base64')));
+        }
+        const gap = (ext[1][0] - ext[0][1]) / fs;
+        assert.ok(gap >= 0.1 && gap <= 0.2, `gap ${gap.toFixed(3)}em`);
+      }));
+      await hero.browser.close();
+    }
+
+    /* Dark mode. */
+    const contrastScan = (scope) => {
+      const parse = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+      const over = (top, base) => {
+        const a = top.length > 3 ? top[3] : 1;
+        return [0, 1, 2].map((i) => top[i] * a + base[i] * (1 - a));
+      };
+      const lum = (rgb) => {
+        const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const backdrop = (el) => {
+        const layers = [];
+        for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+          const bg = parse(getComputedStyle(node).backgroundColor);
+          if (bg.length && (bg.length === 3 || bg[3] > 0)) layers.push(bg);
+          if (bg.length === 3 || bg[3] === 1) break;
+        }
+        return layers.reverse().reduce((base, layer) => over(layer, base), [30, 21, 18]);
+      };
+      const out = new Set();
+      document.querySelectorAll(scope).forEach((el) => {
+        const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        const cs = getComputedStyle(el);
+        if (!own || cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length || el.closest('[aria-hidden="true"]')) return;
+        const bg = backdrop(el);
+        const fg = over(parse(cs.color), bg);
+        const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+        const ratio = (hi + 0.05) / (lo + 0.05);
+        const large = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && Number(cs.fontWeight) >= 700);
+        if (ratio < (large ? 3 : 4.5)) out.add(`${el.className || el.tagName}:${ratio.toFixed(2)}`);
+      });
+      return [...out];
+    };
+
+    const dark = await createPage();
+    const dp = dark.page;
+    results.push(await check('navbar has a 44px dark mode toggle', async () => {
+      const t = dp.locator('.nav-shell .theme-toggle');
+      assert.strictEqual(await t.count(), 1);
+      assert.strictEqual(await dp.getByRole('button', { name: /dark mode/i }).count(), 1);
+      assert.strictEqual(await t.getAttribute('aria-pressed'), 'false');
+      const b = await t.boundingBox();
+      assert.ok(b.width >= 44 && b.height >= 44, `${b.width}x${b.height}`);
+    }));
+
+    results.push(await check('dark mode turns light sections Espresso with Roast cards', async () => {
+      await at(dp, 'destinations');
+      await dp.locator('.theme-toggle').click();
+      await dp.waitForTimeout(600);
+      const s = await dp.evaluate(() => ({
+        theme: document.documentElement.dataset.theme,
+        pressed: document.querySelector('.theme-toggle').getAttribute('aria-pressed'),
+        section: getComputedStyle(document.getElementById('destinations')).backgroundColor,
+        text: getComputedStyle(document.getElementById('destinations')).color,
+        card: getComputedStyle(document.querySelector('.destination-card')).backgroundColor,
+        planner: getComputedStyle(document.querySelector('.planner')).backgroundColor,
+        capsule: getComputedStyle(document.querySelector('.nav-shell'), '::before').backgroundColor
+      }));
+      assert.deepStrictEqual(s, {
+        theme: 'dark',
+        pressed: 'true',
+        section: 'rgb(30, 21, 18)',
+        text: CREMA,
+        card: 'rgb(58, 38, 32)',
+        planner: 'rgb(58, 38, 32)',
+        capsule: 'rgba(30, 21, 18, 0.45)'
+      });
+    }));
+
+    results.push(await check('dark mode text meets contrast', async () => {
+      await dp.waitForTimeout(400);
+      const bad = await dp.evaluate(contrastScan, '[data-tone="light"] *');
+      await dp.locator('[data-open-destination="taal"]').first().click();
+      await dp.waitForTimeout(500);
+      const modal = await dp.evaluate(contrastScan, '#destinationModal *');
+      await dp.keyboard.press('Escape');
+      await dp.waitForTimeout(300);
+      assert.deepStrictEqual([...bad, ...modal], []);
+    }));
+
+    results.push(await check('dark mode uses palette colours only', async () => {
+      const bad = await dp.evaluate(() => {
+        const allowed = new Set(['30,21,18', '58,38,32', '92,74,63', '245,237,227', '232,220,203', '168,80,31', '224,122,63', '255,255,255', '0,0,0']);
+        const out = new Set();
+        document.querySelectorAll('body *').forEach((el) => {
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || el.getClientRects().length === 0) return;
+          ['color', 'backgroundColor', 'borderTopColor'].forEach((prop) => {
+            const parts = (cs[prop].match(/[\d.]+/g) || []).map(Number);
+            if (parts.length < 3 || parts[3] === 0) return;
+            const key = parts.slice(0, 3).join(',');
+            if (!allowed.has(key)) out.add(`${el.className || el.tagName}.${prop}=${key}`);
+          });
+        });
+        return [...out];
+      });
+      assert.deepStrictEqual(bad, []);
+    }));
+
+    results.push(await check('dark mode choice survives a reload', async () => {
+      await dp.reload({ waitUntil: 'load' });
+      assert.strictEqual(await dp.evaluate(() => document.documentElement.dataset.theme), 'dark');
+      await dp.locator('.theme-toggle').click();
+      await dp.reload({ waitUntil: 'load' });
+      assert.strictEqual(await dp.evaluate(() => document.documentElement.dataset.theme), 'light');
+    }));
+    await dark.browser.close();
+
+    results.push(await check('dark mode follows the system setting by default', async () => {
+      const sys = await createPage({ colorScheme: 'dark' });
+      const s = await sys.page.evaluate(() => ({
+        theme: document.documentElement.dataset.theme,
+        pressed: document.querySelector('.theme-toggle') && document.querySelector('.theme-toggle').getAttribute('aria-pressed')
+      }));
+      await sys.browser.close();
+      assert.deepStrictEqual(s, { theme: 'dark', pressed: 'true' });
+    }));
   }
 };
 

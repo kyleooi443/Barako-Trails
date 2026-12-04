@@ -7,13 +7,15 @@ const EXECUTABLE = '/Users/kylemasilang/Library/Caches/ms-playwright/chromium_he
 async function createPage({
   viewport = { width: 1440, height: 900 },
   reducedMotion = 'no-preference',
-  javaScriptEnabled = true
+  javaScriptEnabled = true,
+  colorScheme = 'light'
 } = {}) {
   const browser = await chromium.launch({ executablePath: EXECUTABLE, headless: true });
   const context = await browser.newContext({
     viewport,
     reducedMotion,
-    javaScriptEnabled
+    javaScriptEnabled,
+    colorScheme
   });
   const page = await context.newPage();
   const consoleErrors = [];

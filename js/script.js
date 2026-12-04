@@ -1,15 +1,15 @@
 /* ==========================================================================
-   BATANGAS — Tourism concept website
+   Barako Trails — Batangas tourism site
    js/script.js
    --------------------------------------------------------------------------
    Vanilla JavaScript only. No dependencies, no build step.
 
    Contents
    01. Helpers & shared state
-   02. Sticky header, reading progress & back to top
+   02. Active link & theme
    03. Mobile navigation
    04. Smooth anchor scrolling & active section
-   05. Reveal-on-scroll & animated statistics
+   05. Reveal-on-scroll
    06. Destination filtering
    07. Destination detail modal
    08. Interactive trip planner
@@ -35,10 +35,8 @@
     typeof HTMLDialogElement !== 'undefined' &&
     typeof HTMLDialogElement.prototype.showModal === 'function';
 
-  const pad = (value) => String(value).padStart(2, '0');
 
   const header = $('#siteHeader');
-  const backToTop = $('#backToTop');
 
   /* Keep the page from scrolling behind any open dialog. */
   function syncScrollLock() {
@@ -112,8 +110,46 @@
   });
 
   /* ==========================================================================
-     02. Sticky header, reading progress & back to top
+     02. Active link & theme
      ========================================================================== */
+
+  /* Theme: the <head> script set html[data-theme] before the first paint.
+     The toggle saves an explicit choice; without one the page follows the
+     system setting, live. */
+  const THEME_KEY = 'barako-trails-theme';
+  const themeToggle = $('#themeToggle');
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function savedTheme() {
+    try {
+      return localStorage.getItem(THEME_KEY);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    if (themeToggle) themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+  }
+
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (error) {
+        /* Storage blocked (private mode): the choice lasts for this visit. */
+      }
+    });
+  }
+
+  darkQuery.addEventListener('change', (event) => {
+    if (!savedTheme()) applyTheme(event.matches ? 'dark' : 'light');
+  });
 
   let scrollTicking = false;
 
@@ -157,15 +193,9 @@
   function updateScrollUI() {
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
 
-    if (header) {
-      header.classList.toggle('is-scrolled', scrollTop > 36);
-    }
-
-    if (backToTop) {
-      backToTop.classList.toggle('is-visible', scrollTop > 620);
-    }
-
-    updateActiveNav(scrollTop);
+    /* The open menu fixes the body, collapsing scrollHeight: the last link
+       would look current. Keep the highlight from before it opened. */
+    if (!document.body.classList.contains('nav-open')) updateActiveNav(scrollTop);
     scrollTicking = false;
   }
 
@@ -177,15 +207,6 @@
 
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });
   window.addEventListener('resize', requestScrollUpdate, { passive: true });
-
-  if (backToTop) {
-    backToTop.addEventListener('click', () => {
-      window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
-      });
-    });
-  }
 
   /* ==========================================================================
      03. Mobile navigation
@@ -238,8 +259,9 @@
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Tab' || !document.body.classList.contains('nav-open')) return;
 
+      /* visibility: hidden keeps an offsetParent but cannot take focus. */
       const focusable = $$('a[href], button:not([disabled])', header).filter(
-        (element) => element.offsetParent !== null
+        (element) => element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden'
       );
 
       if (!focusable.length) return;
@@ -355,7 +377,7 @@
   });
 
   /* ==========================================================================
-     05. Reveal-on-scroll & animated statistics
+     05. Reveal-on-scroll
      ========================================================================== */
 
   const revealElements = $$('[data-reveal]');
@@ -432,19 +454,6 @@
     : [];
   const filterCount = $('#filterCount');
 
-  function updateFilterCounts() {
-    filterButtons.forEach((button) => {
-      const filter = button.dataset.filter;
-      const count =
-        filter === 'all'
-          ? destinationCards.length
-          : destinationCards.filter((card) => card.dataset.category === filter).length;
-
-      const badge = button.querySelector('span');
-      if (badge) badge.textContent = pad(count);
-    });
-  }
-
   /* No view transition here: Chrome sends every tap during one to <html>,
      so a quick second tap would be lost. Cards settle in instead. */
   function setDestinationFilter(filter) {
@@ -487,7 +496,7 @@
   }
 
   if (destinationGrid) {
-    updateFilterCounts();
+    
 
     filterButtons.forEach((button) => {
       button.addEventListener('click', () => {
@@ -1177,7 +1186,7 @@
 
     if (lightboxCaption) lightboxCaption.textContent = caption;
     if (lightboxCounter) {
-      lightboxCounter.textContent = `${pad(galleryIndex + 1)} / ${pad(galleryItems.length)}`;
+      lightboxCounter.textContent = `${galleryIndex + 1} / ${galleryItems.length}`;
     }
 
     if (lightboxImage.complete && lightboxImage.naturalWidth > 0) {

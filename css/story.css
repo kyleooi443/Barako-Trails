@@ -43,7 +43,8 @@
 .scene-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(30, 21, 18, 0.55), rgba(30, 21, 18, 0.75));
+  /* Deep enough for small Crema text over the brightest photo (4.5:1). */
+  background: linear-gradient(180deg, rgba(30, 21, 18, 0.72), rgba(30, 21, 18, 0.84));
 }
 
 .scene-content {

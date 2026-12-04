@@ -162,7 +162,7 @@ const { assert, createPage, check } = require('./helpers');
 
     results.push(await check(`tap targets stay at least 44px at ${width}px`, async () => {
       const small = await mobile.page.evaluate(() => {
-        const selector = 'a.btn, button.btn, .filter, .text-link, .chip-row label, .season-tab, .menu-toggle, .back-to-top, .card-title button, .gallery-item, .stop-link';
+        const selector = 'a.btn, button.btn, .filter, .text-link, .chip-row label, .season-tab, .menu-toggle, .theme-toggle, .card-title button, .gallery-item, .stop-link';
         return Array.from(document.querySelectorAll(selector)).filter((el) => {
           const style = getComputedStyle(el);
           const rect = el.getBoundingClientRect();
