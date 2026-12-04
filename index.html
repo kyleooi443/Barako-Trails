@@ -43,6 +43,8 @@
         </span>
       </a>
 
+      <button class="nav-chapter" type="button" aria-label="Back to top"><span class="nav-chapter-num"></span><span class="nav-chapter-name"></span></button>
+
       <nav class="primary-nav" id="primaryNav" aria-label="Primary navigation">
         <ul class="nav-list">
           <li><a class="nav-link is-active" href="#home" data-nav="home">Home</a></li>
@@ -65,23 +67,11 @@
     </div>
   </header>
 
-  <aside class="story-rail" aria-hidden="true">
-    <span class="story-rail-item" data-rail-chapter="01 Arrival">01 Arrival</span>
-    <span class="story-rail-item" data-rail-chapter="02 The province">02 The province</span>
-    <span class="story-rail-item" data-rail-chapter="03 Destinations">03 Destinations</span>
-    <span class="story-rail-item" data-rail-chapter="04 Experiences">04 Experiences</span>
-    <span class="story-rail-item" data-rail-chapter="05 Culture">05 Culture</span>
-    <span class="story-rail-item" data-rail-chapter="06 Food">06 Food</span>
-    <span class="story-rail-item" data-rail-chapter="07 Travel guide">07 Travel guide</span>
-    <span class="story-rail-item" data-rail-chapter="08 Gallery">08 Gallery</span>
-    <span class="story-rail-item" data-rail-chapter="09 Closing">09 Closing</span>
-  </aside>
-
   <main id="main" tabindex="-1">
 
     <!-- ============================== HERO ============================== -->
 
-    <section class="hero" id="home">
+    <section class="hero" id="home" data-tone="dark">
       <div class="story-scene" data-scene="home" data-chapter="01 Arrival">
         <div class="scene-visual">
           <div class="hero-media">
@@ -102,8 +92,8 @@
               <p class="hero-desc">From breathtaking coastlines and volcanic landscapes to centuries-old heritage and unforgettable local flavors, discover a province filled with extraordinary experiences.</p>
 
               <div class="hero-actions">
-                <a class="btn btn--light" href="#destinations">Explore destinations</a>
-                <a class="btn btn--outline-light" href="#guide">Plan your journey</a>
+                <a class="btn btn--primary" href="#destinations">Explore destinations</a>
+                <a class="btn btn--glass" href="#guide">Plan your journey</a>
               </div>
             </div>
 
@@ -118,18 +108,14 @@
 
     <!-- ============================== INTRODUCTION ============================== -->
 
-    <section class="section intro" id="province">
+    <section class="section intro" id="province" data-tone="light">
       <div class="story-scene" data-scene="province" data-chapter="02 The province">
-        <div class="scene-visual" aria-hidden="true">
-          <img src="assets/images/about-lake.jpg" alt="" aria-hidden="true" width="1280" height="1792" loading="lazy" decoding="async">
-          <div class="scene-scrim"></div>
-        </div>
         <div class="scene-content">
           <div class="scene-step" data-step="0">
             <div class="shell">
               <header class="section-head intro-head">
                 <div>
-                  <p class="section-label">The province</p>
+                  <p class="section-label"><span class="section-num">02</span> The province</p>
                   <h2 class="display" data-reveal>More than<br><em>a destination.</em></h2>
                 </div>
                 <p class="section-aside" data-reveal>Where the mountains meet the sea — and the horizon seems to stretch a little further.</p>
@@ -186,18 +172,14 @@
     </section>
 
     <!-- ============================== DESTINATIONS ============================== -->
-    <section class="section destinations" id="destinations">
+    <section class="section destinations" id="destinations" data-tone="light">
       <div class="story-scene" data-scene="destinations" data-chapter="03 Destinations">
-        <div class="scene-visual" aria-hidden="true">
-          <img src="assets/images/dest-taal.jpg" alt="" aria-hidden="true" width="1280" height="851" loading="lazy" decoding="async">
-          <div class="scene-scrim"></div>
-        </div>
         <div class="scene-content">
           <div class="scene-step" data-step="0">
             <div class="shell">
               <header class="section-head split-head">
                 <div>
-                  <p class="section-label">Destinations</p>
+                  <p class="section-label"><span class="section-num">03</span> Destinations</p>
                   <h2 class="display" data-reveal>Find your kind<br>of <em>paradise.</em></h2>
                 </div>
                 <p class="section-note" data-reveal>From a crater lake at dawn to a ridge above the clouds — eight places to begin. Filter by the landscape you are chasing.</p>
@@ -225,7 +207,6 @@
             <button class="card-media" type="button" data-open-destination="taal" aria-label="Explore Taal Volcano">
               <img src="assets/images/dest-taal.jpg" alt="The crater of Taal Volcano surrounded by Taal Lake" width="1280" height="851" loading="lazy" decoding="async">
               <span class="card-tag">Nature</span>
-              <span class="card-number" aria-hidden="true">01</span>
             </button>
             <div class="card-content">
               <p class="card-location">Talisay · Taal Lake</p>
@@ -241,7 +222,6 @@
             <button class="card-media" type="button" data-open-destination="laiya" aria-label="Explore Laiya Beach">
               <img src="assets/images/dest-laiya.jpg" alt="The long sandy shoreline of Laiya Beach in San Juan, Batangas" width="1280" height="855" loading="lazy" decoding="async">
               <span class="card-tag">Beaches</span>
-              <span class="card-number" aria-hidden="true">02</span>
             </button>
             <div class="card-content">
               <p class="card-location">San Juan · Tayabas Bay</p>
@@ -257,7 +237,6 @@
             <button class="card-media" type="button" data-open-destination="masasa" aria-label="Explore Masasa Beach">
               <img src="assets/images/dest-masasa.jpg" alt="Clear turquoise water and pale sand at Masasa Beach, Tingloy" width="1280" height="960" loading="lazy" decoding="async">
               <span class="card-tag">Beaches</span>
-              <span class="card-number" aria-hidden="true">03</span>
             </button>
             <div class="card-content">
               <p class="card-location">Tingloy · Maricaban Island</p>
@@ -273,7 +252,6 @@
             <button class="card-media" type="button" data-open-destination="fortune" aria-label="Explore Fortune Island">
               <img src="assets/images/dest-fortune.jpg" alt="The ruined lighthouse and limestone cliffs of Fortune Island in Nasugbu" width="1280" height="850" loading="lazy" decoding="async">
               <span class="card-tag">Nature</span>
-              <span class="card-number" aria-hidden="true">04</span>
             </button>
             <div class="card-content">
               <p class="card-location">Nasugbu · Batangas</p>
@@ -289,7 +267,6 @@
             <button class="card-media" type="button" data-open-destination="batulao" aria-label="Explore Mt. Batulao">
               <img src="assets/images/dest-batulao.jpg" alt="The rolling green ridges of Mt. Batulao in Nasugbu, Batangas" width="1280" height="720" loading="lazy" decoding="async">
               <span class="card-tag">Mountains</span>
-              <span class="card-number" aria-hidden="true">05</span>
             </button>
             <div class="card-content">
               <p class="card-location">Nasugbu · Batangas</p>
@@ -305,7 +282,6 @@
             <button class="card-media" type="button" data-open-destination="maculot" aria-label="Explore Mt. Maculot">
               <img src="assets/images/dest-maculot.jpg" alt="Mount Maculot rising above the fields of Cuenca, Batangas" width="1280" height="960" loading="lazy" decoding="async">
               <span class="card-tag">Mountains</span>
-              <span class="card-number" aria-hidden="true">06</span>
             </button>
             <div class="card-content">
               <p class="card-location">Cuenca · Batangas</p>
@@ -321,7 +297,6 @@
             <button class="card-media" type="button" data-open-destination="caleruega" aria-label="Explore Caleruega Church">
               <img src="assets/images/dest-caleruega.jpg" alt="The stone facade of Caleruega Church in Nasugbu, Batangas" width="1280" height="1918" loading="lazy" decoding="async">
               <span class="card-tag">Heritage</span>
-              <span class="card-number" aria-hidden="true">07</span>
             </button>
             <div class="card-content">
               <p class="card-location">Nasugbu · Batangas</p>
@@ -337,7 +312,6 @@
             <button class="card-media" type="button" data-open-destination="verde" aria-label="Explore Verde Island">
               <img src="assets/images/dest-verde.jpg" alt="Verde Island seen across the water from Batangas Bay" width="1280" height="964" loading="lazy" decoding="async">
               <span class="card-tag">Nature</span>
-              <span class="card-number" aria-hidden="true">08</span>
             </button>
             <div class="card-content">
               <p class="card-location">Batangas City · Verde Island Passage</p>
@@ -356,7 +330,7 @@
 
     <!-- ============================== EXPERIENCES ============================== -->
 
-    <section class="section experiences" id="experiences">
+    <section class="section experiences" id="experiences" data-tone="dark">
       <div class="shell">
         <header class="section-head experiences-head">
           <p class="section-label section-label--light">Experiences</p>
@@ -484,18 +458,14 @@
 
     <!-- ============================== CULTURE ============================== -->
 
-    <section class="section culture" id="culture">
+    <section class="section culture" id="culture" data-tone="light">
       <div class="story-scene" data-scene="culture" data-chapter="05 Culture">
-        <div class="scene-visual" aria-hidden="true">
-          <img src="assets/images/culture-basilica.jpg" alt="" aria-hidden="true" width="1920" height="1280" loading="lazy" decoding="async">
-          <div class="scene-scrim"></div>
-        </div>
         <div class="scene-content">
           <div class="scene-step" data-step="0">
             <div class="shell">
               <header class="section-head split-head">
                 <div>
-                  <p class="section-label">Culture &amp; heritage</p>
+                  <p class="section-label"><span class="section-num">05</span> Culture &amp; heritage</p>
                   <h2 class="display" data-reveal>Rooted in history.<br><em>Rich in culture.</em></h2>
                 </div>
                 <p class="section-note" data-reveal>Batangas wears its history lightly. It is in the coral-stone walls of Taal, the incense inside the basilica, the measured steps of the Subli, and the way an old house still feels like a home.</p>
@@ -508,7 +478,6 @@
               <figure class="culture-feature" data-reveal>
                 <img src="assets/images/culture-basilica.jpg" alt="The grand facade of the Minor Basilica of St. Martin of Tours in Taal, Batangas" width="1920" height="1280" loading="lazy" decoding="async">
                 <figcaption>
-                  <span class="culture-feature-index">Taal</span>
                   <div>
                     <h3>Basilica of St. Martin of Tours</h3>
                     <p>The Minor Basilica of St. Martin of Tours dominates Taal's skyline — a hilltop landmark of neo-classical lines, a wide nave, and centuries of devotion. Often counted among the largest churches in Asia, it remains the heart of the old town.</p>
@@ -525,7 +494,7 @@
                   <figure>
                     <img src="assets/images/culture-agoncillo.jpg" alt="The Marcela Agoncillo Ancestral House in Taal, Batangas" width="1280" height="964" loading="lazy" decoding="async">
                   </figure>
-                  <p class="culture-chapter-label">02 — The old town</p>
+                  <p class="culture-chapter-label">The old town</p>
                   <h3>Taal Heritage Town</h3>
                   <p>Once a prosperous trading town, Taal preserves a grid of ancestral houses, capiz windows, and streets that feel like a stage set — except people still live here. Wander slowly, and look up.</p>
                 </article>
@@ -534,7 +503,7 @@
                   <figure>
                     <img src="assets/images/culture-sublian.jpg" alt="Dancers in traditional dress performing the Sublian in Batangas" width="1280" height="853" loading="lazy" decoding="async">
                   </figure>
-                  <p class="culture-chapter-label">03 — Faith in motion</p>
+                  <p class="culture-chapter-label">Faith in motion</p>
                   <h3>Sublian Festival</h3>
                   <p>Each July, Batangas City celebrates the Sublian, a devotional dance offered to the Holy Cross. It is faith made visible: slow, solemn, and deeply Batangueño.</p>
                 </article>
@@ -543,7 +512,7 @@
                   <figure>
                     <img src="assets/images/culture-heritage.jpg" alt="The Ylagan-De La Rosa ancestral house in Taal, Batangas" width="1280" height="964" loading="lazy" decoding="async">
                   </figure>
-                  <p class="culture-chapter-label">04 — Houses of memory</p>
+                  <p class="culture-chapter-label">Houses of memory</p>
                   <h3>Ancestral homes</h3>
                   <p>The Marcela Agoncillo, Ylagan-De La Rosa, and Gregorio Agoncillo houses open a window onto 19th-century Batangueño life — dark wood, wide floorboards, and stories of a nation taking shape.</p>
                 </article>
@@ -564,7 +533,7 @@
 
     <!-- ============================== FOOD ============================== -->
 
-    <section class="section food" id="food">
+    <section class="section food" id="food" data-tone="dark">
       <div class="story-scene" data-scene="food" data-chapter="06 Food">
         <div class="scene-visual" aria-hidden="true">
           <img src="assets/images/food-bulalo.jpg" alt="" aria-hidden="true" width="1280" height="720" loading="lazy" decoding="async">
@@ -697,18 +666,14 @@
 
     <!-- ============================== TRAVEL GUIDE / PLANNER ============================== -->
 
-    <section class="section guide" id="guide">
+    <section class="section guide" id="guide" data-tone="light">
       <div class="story-scene" data-scene="guide" data-chapter="07 Travel guide">
-        <div class="scene-visual" aria-hidden="true">
-          <img src="assets/images/gallery-jeepney.jpg" alt="" aria-hidden="true" width="1280" height="855" loading="lazy" decoding="async">
-          <div class="scene-scrim"></div>
-        </div>
         <div class="scene-content">
           <div class="scene-step" data-step="0">
             <div class="shell">
               <div class="guide-layout">
           <aside class="guide-aside">
-            <p class="section-label" data-reveal>Travel guide</p>
+            <p class="section-label" data-reveal><span class="section-num">07</span> Travel guide</p>
             <h2 class="display" data-reveal>Start planning<br><em>your adventure.</em></h2>
             <p class="guide-intro" data-reveal>Tell us how you like to travel. We'll sketch a starting point — then you can make it yours.</p>
 
@@ -731,12 +696,7 @@
             </div>
 
           </aside>
-              </div>
-            </div>
-          </div>
 
-          <div class="scene-step scene-step--tall" data-step="1">
-            <div class="shell">
               <div class="planner" data-reveal>
             <div class="planner-head">
               <p class="planner-eyebrow">Interactive trip planner</p>
@@ -807,31 +767,28 @@
               <p class="result-note">Estimates and suggestions only. Check weather, boat schedules, and local advisories before you go.</p>
             </div>
 
-            <button class="btn btn--dark share-itinerary" type="button" id="shareItinerary">Share itinerary</button>
+            <button class="btn btn--primary share-itinerary" type="button" id="shareItinerary">Share itinerary</button>
           </div>
+              </div>
             </div>
           </div>
 
-          <div class="scene-step scene-step--tall" data-step="2">
+          <div class="scene-step scene-step--tall" data-step="1">
             <div class="shell">
         <div class="guide-facts">
           <article class="guide-fact" data-reveal>
-            <span class="guide-fact-number">01</span>
             <h3>Best time to visit</h3>
             <p>December to May is generally the driest window. March to May suits beach days; November to February is kinder to hikes. Batangas can be visited year-round — always check weather and Taal Volcano advisories.</p>
           </article>
           <article class="guide-fact" data-reveal>
-            <span class="guide-fact-number">02</span>
             <h3>Getting here</h3>
             <p>Buses run from Metro Manila to Batangas City, Lipa, and Nasugbu; routes and terminals change, so confirm locally. By car, take the South Luzon Expressway and continue via the STAR Tollway or through Tagaytay.</p>
           </article>
           <article class="guide-fact" data-reveal>
-            <span class="guide-fact-number">03</span>
             <h3>Getting around</h3>
             <p>Jeepneys, tricycles, and vans connect the towns, while boats reach Tingloy, Verde Island, and Fortune Island. Sea crossings depend on weather and coast guard clearance; build in some flexibility.</p>
           </article>
           <article class="guide-fact" data-reveal>
-            <span class="guide-fact-number">04</span>
             <h3>Travel reminders</h3>
             <p>Carry cash for small establishments, bring reef-safe sunscreen, register at trailheads, and respect closures. Taal Volcano Island is a Permanent Danger Zone — view it from safe vantage points.</p>
           </article>
@@ -844,7 +801,7 @@
 
     <!-- ============================== GALLERY ============================== -->
 
-    <section class="section gallery" id="gallery">
+    <section class="section gallery" id="gallery" data-tone="dark">
       <div class="story-scene" data-scene="gallery" data-chapter="08 Gallery">
         <div class="scene-visual" aria-hidden="true">
           <img src="assets/images/gallery-anilao-sunset.jpg" alt="" aria-hidden="true" width="1280" height="853" loading="lazy" decoding="async">
@@ -955,7 +912,7 @@
 
     <!-- ============================== CLOSING ============================== -->
 
-    <section class="closing">
+    <section class="closing" data-tone="dark">
       <div class="story-scene" data-scene="closing" data-chapter="09 Closing">
         <div class="scene-visual" aria-hidden="true">
           <img class="closing-media" src="assets/images/dest-laiya.jpg" alt="" aria-hidden="true" width="1280" height="855" loading="lazy" decoding="async">
@@ -968,8 +925,8 @@
               <h2 class="closing-title" data-reveal>Batangas.<br><em>A place worth discovering.</em></h2>
               <p class="closing-copy" data-reveal>Come for the view. Stay for the stories. Leave with a reason to return.</p>
               <div class="closing-actions" data-reveal>
-                <a class="btn btn--light" href="#destinations">Explore destinations</a>
-                <a class="btn btn--outline-light" href="#guide">Plan your journey</a>
+                <a class="btn btn--primary" href="#destinations">Explore destinations</a>
+                <a class="btn btn--glass" href="#guide">Plan your journey</a>
               </div>
             </div>
           </div>
@@ -981,7 +938,7 @@
 
   <!-- ============================== FOOTER ============================== -->
 
-  <footer class="site-footer" id="contact">
+  <footer class="site-footer" id="contact" data-tone="dark">
     <div class="shell">
       <div class="footer-top">
         <div class="footer-brand">
@@ -1039,7 +996,7 @@
         </div>
         <div class="modal-note" id="destinationNote"></div>
         <div class="modal-actions">
-          <button class="btn btn--dark" type="button" id="planFromDestination">Plan a trip here</button>
+          <button class="btn btn--primary" type="button" id="planFromDestination">Plan a trip here</button>
           <button class="btn btn--text" type="button" data-close-modal>Close</button>
         </div>
       </div>

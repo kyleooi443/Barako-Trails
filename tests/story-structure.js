@@ -15,10 +15,10 @@ const { assert, createPage, check } = require('./helpers');
     assert.strictEqual(missing, 0);
   }));
 
-  results.push(await check('each scene has one visual and one content layer', async () => {
+  results.push(await check('dark scenes have one visual, light scenes none; all one content layer', async () => {
     const bad = await page.locator('.story-scene').evaluateAll((scenes) =>
       scenes.filter((scene) =>
-        scene.querySelectorAll(':scope > .scene-visual').length !== 1 ||
+        scene.querySelectorAll(':scope > .scene-visual').length !== (scene.closest('[data-tone="light"]') ? 0 : 1) ||
         scene.querySelectorAll(':scope > .scene-content').length !== 1
       ).length
     );
@@ -33,11 +33,6 @@ const { assert, createPage, check } = require('./helpers');
       }).length
     );
     assert.strictEqual(bad, 0);
-  }));
-
-  results.push(await check('chapter rail has nine text labels', async () => {
-    assert.strictEqual(await page.locator('.story-rail').count(), 1);
-    assert.strictEqual(await page.locator('.story-rail-item').count(), 9);
   }));
 
   results.push(await check('story stylesheet and script are linked', async () => {

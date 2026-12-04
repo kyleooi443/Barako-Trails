@@ -288,7 +288,10 @@
   function scrollToElement(element) {
     if (!element) return;
 
-    const top = getDocumentTop(element) - getHeaderOffset();
+    /* Sections land with their top under the floating header (their own
+       padding clears it), so the header takes the section's tone. */
+    const offset = element.matches('main > section, .site-footer') ? 0 : getHeaderOffset();
+    const top = getDocumentTop(element) - offset;
 
     window.scrollTo({
       top: Math.max(0, top),

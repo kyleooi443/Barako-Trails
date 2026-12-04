@@ -39,9 +39,9 @@ const { assert, createPage, check } = require('./helpers');
     assert.ok(first.progress >= 0 && first.progress <= 1, `progress was ${first.progress}`);
   }));
 
-  results.push(await check('matching rail item is active', async () => {
-    const active = await page.locator('.story-rail-item.is-active').textContent();
-    assert.strictEqual(active.trim(), '02 The province');
+  results.push(await check('navbar chapter shows 02', async () => {
+    const num = await page.locator('.nav-chapter-num').textContent();
+    assert.strictEqual(num, '02');
   }));
 
   results.push(await check('one scene step is marked active', async () => {

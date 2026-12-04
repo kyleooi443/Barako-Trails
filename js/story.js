@@ -1,16 +1,20 @@
 /* ==========================================================================
    Barako Trails — scroll scene state engine
    --------------------------------------------------------------------------
-   Owns only scroll-driven scene state and the chapter rail. Navigation,
-   filters, planner, dialogs, and the lightbox remain in js/script.js.
+   Owns scroll-driven scene state and the navbar's tone and chapter.
+   Navigation links, filters, planner, dialogs, and the lightbox remain in
+   js/script.js.
 
    Writes:
+     #siteHeader[data-tone]            (always, even with reduced motion)
+     .nav-chapter-num / -name text      (always)
+     body[data-past-hero]               (always)
      html.has-story
      body[data-active-chapter]
      body style="--story-progress: <0–1>"
      .story-scene[data-active-step] style="--scene-progress: <0–1>"
      .scene-step.is-active
-     .story-rail-item.is-active
+     .hero style="--hero-lift: <0–1>"
    ========================================================================== */
 
 (() => {
@@ -18,12 +22,65 @@
 
   const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---- Navbar: tone of the section beneath, current chapter, past hero ---- */
+  const header = document.getElementById('siteHeader');
+  const capsule = header && header.querySelector('.nav-shell');
+  const toned = Array.from(document.querySelectorAll('main > section[data-tone], footer[data-tone]'));
+  const hero = document.getElementById('home');
+  const chapterButton = document.querySelector('.nav-chapter');
+  const chapterNum = document.querySelector('.nav-chapter-num');
+  const chapterName = document.querySelector('.nav-chapter-name');
+
+  function updateNav() {
+    navTicking = false;
+    if (!capsule) return;
+
+    const box = capsule.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    const section = toned.find((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.top <= middle && rect.bottom > middle;
+    });
+
+    if (section) {
+      header.dataset.tone = section.dataset.tone;
+      /* The footer has no scene, so it keeps the closing chapter. */
+      const scene = section.querySelector('.story-scene[data-chapter]');
+      if (scene && chapterNum && chapterName) {
+        const [num, ...name] = scene.dataset.chapter.split(' ');
+        chapterNum.textContent = num;
+        chapterName.textContent = name.join(' ');
+      }
+    }
+
+    document.body.toggleAttribute('data-past-hero', Boolean(hero) && hero.getBoundingClientRect().bottom < box.bottom);
+  }
+
+  let navTicking = false;
+  function requestNavUpdate() {
+    if (navTicking) return;
+    navTicking = true;
+    window.requestAnimationFrame(updateNav);
+  }
+
+  ['scroll', 'resize', 'hashchange', 'load'].forEach((type) => {
+    window.addEventListener(type, requestNavUpdate, { passive: true });
+  });
+  updateNav();
+
+  if (chapterButton) {
+    chapterButton.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    });
+  }
+
+  /* ---- Scene engine: only when motion is allowed ---- */
   if (reduceMotion.matches) return;
 
   const scenes = Array.from(document.querySelectorAll('.story-scene'));
   if (!scenes.length) return;
 
-  const railItems = Array.from(document.querySelectorAll('.story-rail-item'));
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
   root.classList.add('has-story');
@@ -46,10 +103,6 @@
   function setActiveChapter(chapter) {
     if (document.body.dataset.activeChapter === chapter) return;
     document.body.dataset.activeChapter = chapter;
-
-    railItems.forEach((item) => {
-      item.classList.toggle('is-active', item.dataset.railChapter === chapter);
-    });
   }
 
   function update() {
@@ -86,6 +139,12 @@
     });
 
     if (chapterAtCenter) setActiveChapter(chapterAtCenter);
+
+    /* Hero lift: 0 at rest, 1 once the hero has scrolled fully away. */
+    if (hero) {
+      const heroRect = hero.getBoundingClientRect();
+      hero.style.setProperty('--hero-lift', clamp(-heroRect.top / Math.max(heroRect.height, 1), 0, 1).toFixed(4));
+    }
 
     const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
     document.body.style.setProperty('--story-progress', clamp(window.scrollY / scrollable, 0, 1).toFixed(4));

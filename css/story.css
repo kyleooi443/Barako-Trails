@@ -1,7 +1,7 @@
 /* ==========================================================================
    Scrollytelling scene layer
    --------------------------------------------------------------------------
-   Scene layout, sticky visuals, step panels, and the desktop chapter rail.
+   Scene layout, sticky visuals, and step panels.
    Motion choreography is added under .has-story in Task 4.
    ========================================================================== */
 
@@ -57,30 +57,6 @@
   background: linear-gradient(180deg, rgba(7, 24, 34, 0.58), rgba(7, 24, 34, 0.42));
 }
 
-.intro .scene-visual,
-.destinations .scene-visual,
-.culture .scene-visual,
-.food .scene-visual,
-.guide .scene-visual {
-  background: var(--sand-pale);
-}
-
-.intro .scene-visual img,
-.destinations .scene-visual img,
-.culture .scene-visual img,
-.food .scene-visual img,
-.guide .scene-visual img {
-  opacity: 0.16;
-}
-
-.intro .scene-scrim,
-.destinations .scene-scrim,
-.culture .scene-scrim,
-.food .scene-scrim,
-.guide .scene-scrim {
-  background: linear-gradient(180deg, rgba(248, 248, 245, 0.9), rgba(248, 248, 245, 0.78));
-}
-
 .scene-content {
   position: relative;
   z-index: 1;
@@ -99,77 +75,20 @@
   padding-block: clamp(48px, 8vh, 110px);
 }
 
+/* Light sections have no visual layer: their steps are plain flow. */
+[data-tone="light"] .scene-step {
+  display: block;
+  min-height: 0;
+  padding-block: 0;
+}
+
+[data-tone="light"] .scene-step + .scene-step {
+  margin-top: clamp(56px, 7vw, 104px);
+}
+
 .scene-step > .shell {
   width: min(var(--shell-max), calc(100% - (var(--gutter) * 2)));
   margin-inline: auto;
-}
-
-.story-rail {
-  display: none;
-}
-
-@media (min-width: 1440px) {
-  .story-rail {
-    position: fixed;
-    top: 50%;
-    right: 16px;
-    z-index: 80;
-    display: flex;
-    align-items: flex-end;
-    flex-direction: column;
-    gap: 7px;
-    max-height: 70vh;
-    overflow: hidden;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  .story-rail-item {
-    position: relative;
-    padding: 3px 9px;
-    overflow: hidden;
-    background: rgba(10, 39, 54, 0.78);
-    color: rgba(255, 255, 255, 0.82);
-    font-family: var(--font-body);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.4;
-    text-align: right;
-    transition: color 0.35s var(--ease), background-color 0.35s var(--ease), transform 0.45s var(--ease);
-  }
-
-  .story-rail-item.is-active {
-    background: var(--ocean-deep);
-    color: var(--sand);
-  }
-
-  .story-rail-item.is-active::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 2px;
-    background: var(--chapter-accent, var(--sand));
-    transform: scaleX(var(--active-progress, 0));
-    transform-origin: left center;
-  }
-}
-
-@media (max-width: 1439px) {
-  body::after {
-    content: "";
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 95;
-    height: 2px;
-    background: var(--orange);
-    transform: scaleX(var(--story-progress, 0));
-    transform-origin: left center;
-    pointer-events: none;
-  }
 }
 
 /* ==========================================================================
@@ -186,16 +105,6 @@
       scale(calc(1 + var(--scene-progress, 0) * 0.04));
     transform-origin: center center;
     will-change: transform;
-  }
-
-  /* Keep the original hero zoom; parallax its wrapper so both motions layer. */
-  .has-story .hero .scene-visual .hero-media {
-    transform: translate3d(0, calc(var(--scene-progress, 0) * -18px), 0);
-    transition: opacity 0.6s var(--ease);
-  }
-
-  .has-story .hero .story-scene {
-    opacity: calc(1 - var(--scene-progress, 0) * 0.35);
   }
 
   .has-story .scene-step {
@@ -221,62 +130,15 @@
   .has-story .scene-step.is-active .section-aside {
     transition-delay: 0.14s;
   }
-
-  .has-story .story-rail-item {
-    transform: translateX(10px);
-    transition: color 0.35s var(--ease), background-color 0.35s var(--ease),
-      transform 0.45s var(--ease);
-  }
-
-  .has-story .story-rail-item.is-active {
-    transform: translateX(0);
-  }
-
-  .has-story body[data-active-chapter^="01"],
-  .has-story body[data-active-chapter^="04"] {
-    --chapter-accent: var(--sand);
-  }
-
-  .has-story body[data-active-chapter^="02"],
-  .has-story body[data-active-chapter^="03"],
-  .has-story body[data-active-chapter^="05"],
-  .has-story body[data-active-chapter^="06"],
-  .has-story body[data-active-chapter^="07"] {
-    --chapter-accent: var(--orange);
-  }
-
-  .has-story body[data-active-chapter^="08"],
-  .has-story body[data-active-chapter^="09"] {
-    --chapter-accent: var(--sand-pale);
-  }
-
-  .has-story .story-rail-item.is-active {
-    box-shadow: inset 2px 0 0 var(--chapter-accent, var(--sand));
-  }
-
-  .has-story .nav-shell::after {
-    content: "";
-    position: absolute;
-    right: 28px;
-    bottom: 0;
-    left: 28px;
-    height: 2px;
-    background: var(--chapter-accent, transparent);
-    opacity: 0.7;
-    transform: scaleX(var(--active-progress, 0));
-    transform-origin: left center;
-    pointer-events: none;
-  }
 }
 
 @media (min-width: 1024px) {
   @media (prefers-reduced-motion: no-preference) {
     .has-story {
       scroll-snap-type: y proximity;
-      scroll-padding-top: calc(var(--header-h, 68px) + 20px);
     }
 
-    /* Snap at section boundaries so anchor navigation keeps its header offset. */
+    /* Snap at section boundaries; sections land with their top under the header. */
     .has-story main > section {
       scroll-snap-align: start;
       scroll-snap-stop: normal;

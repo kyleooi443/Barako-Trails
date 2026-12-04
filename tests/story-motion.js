@@ -12,8 +12,12 @@ const { assert, createPage, check } = require('./helpers');
   await motion.page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), bounds.top + bounds.height * 0.5);
   await motion.page.waitForTimeout(600);
 
-  results.push(await check('scene visual parallaxes with motion allowed', async () => {
-    const transform = await motion.page.locator('#province .scene-visual img').evaluate((el) => getComputedStyle(el).transform);
+  results.push(await check('hero lifts into a card with motion allowed', async () => {
+    await motion.page.evaluate(() => window.scrollTo({ top: document.getElementById('home').offsetHeight * 0.5, behavior: 'instant' }));
+    await motion.page.waitForTimeout(200);
+    const transform = await motion.page.locator('.hero .scene-visual').evaluate((el) => getComputedStyle(el).transform);
+    await motion.page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), bounds.top + bounds.height * 0.5);
+    await motion.page.waitForTimeout(600);
     assert.notStrictEqual(transform, 'none');
   }));
 
@@ -44,7 +48,7 @@ const { assert, createPage, check } = require('./helpers');
   }));
 
   results.push(await check('no parallax under reduced motion', async () => {
-    const transform = await reduced.page.locator('#province .scene-visual img').evaluate((el) => getComputedStyle(el).transform);
+    const transform = await reduced.page.locator('#experiences .scene-visual img').first().evaluate((el) => getComputedStyle(el).transform);
     assert.strictEqual(transform, 'none');
   }));
 

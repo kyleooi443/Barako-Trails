@@ -111,13 +111,18 @@ const { assert, createPage, check } = require('./helpers');
     assert.strictEqual(await page.evaluate(() => document.activeElement?.classList.contains('gallery-item')), true);
   }));
 
-  results.push(await check('nav link scrolls to culture with header offset', async () => {
+  results.push(await check('nav link lands culture under the floating header', async () => {
     await page.locator('.menu-toggle').click();
     await page.waitForTimeout(250);
     await page.locator('.nav-link[href="#culture"]').click();
     await page.waitForTimeout(1600);
-    const top = await page.locator('#culture').evaluate((el) => Math.round(el.getBoundingClientRect().top));
-    assert.ok(top >= 40 && top <= 140, `culture top was ${top}`);
+    const s = await page.evaluate(() => ({
+      top: Math.round(document.getElementById('culture').getBoundingClientRect().top),
+      label: document.querySelector('#culture .section-label').getBoundingClientRect().top,
+      header: document.querySelector('.nav-shell').getBoundingClientRect().bottom
+    }));
+    assert.ok(Math.abs(s.top) <= 2, `culture top was ${s.top}`);
+    assert.ok(s.label > s.header, `label ${s.label} under header ${s.header}`);
   }));
 
   results.push(await check('no desktop console errors', async () => {

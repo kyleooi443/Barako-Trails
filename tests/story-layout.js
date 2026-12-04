@@ -13,13 +13,8 @@ const { assert, createPage, check, URL } = require('./helpers');
     assert.strictEqual(visual.height, 900);
   }));
 
-  results.push(await check('chapter rail visible on desktop', async () => {
-    const visible = await desktop.page.locator('.story-rail').isVisible();
-    assert.strictEqual(visible, true);
-  }));
-
-  results.push(await check('normal steps fill the viewport', async () => {
-    const short = await desktop.page.locator('.scene-step:not(.scene-step--tall)').evaluateAll((steps, height) =>
+  results.push(await check('normal dark steps fill the viewport', async () => {
+    const short = await desktop.page.locator('[data-tone="dark"] .scene-step:not(.scene-step--tall)').evaluateAll((steps, height) =>
       steps.filter((step) => Math.round(step.getBoundingClientRect().height) < height).length,
     900
     );
@@ -32,10 +27,6 @@ const { assert, createPage, check, URL } = require('./helpers');
 
   for (const width of [1280, 1024, 768, 390, 360]) {
     const pageSet = await createPage({ viewport: { width, height: 900 } });
-    results.push(await check(`chapter rail hidden at ${width}px`, async () => {
-      assert.strictEqual(await pageSet.page.locator('.story-rail').isVisible(), false);
-    }));
-
     results.push(await check(`no horizontal overflow at ${width}px`, async () => {
       const overflow = await pageSet.page.evaluate(() =>
         document.documentElement.scrollWidth - window.innerWidth
