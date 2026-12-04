@@ -405,14 +405,6 @@ h1, h2, h3, h4 {
   color: var(--ember-dark);
 }
 
-@media (max-width: 640px), (pointer: coarse) {
-  .text-link,
-  .inline-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-}
 
 /* Glass is for floating things only; tone follows the section beneath. */
 .glass {
@@ -859,7 +851,6 @@ body.nav-open .site-header {
   display: block;
   width: 22px;
   height: 1.5px;
-  border-radius: 2px;
   background: currentColor;
   transition: transform 0.35s var(--ease), opacity 0.2s;
 }
@@ -1348,15 +1339,6 @@ body.nav-open .menu-toggle span:nth-child(3) {
   text-align: left;
 }
 
-@media (max-width: 640px), (pointer: coarse) {
-  .card-title button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-block: -8px;
-  }
-}
-
 .card-desc {
   margin-top: 8px;
   color: var(--ink-2);
@@ -1385,7 +1367,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 .destination-card--feature .card-desc { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
 .destination-card--feature .text-link { grid-area: 3 / 2; }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .destination-card:hover,
   .culture-chapter:hover {
     transform: translateY(-4px);
@@ -1595,7 +1577,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .split-head,
   .intro-head {
     display: grid;
@@ -1674,6 +1656,11 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 /* ---- Experiences: copy blocks on a pinned full-bleed photo ---- */
+/* Stacked head: clear the display's descenders, which overhang its box. */
+.experiences-head .section-aside {
+  margin-top: clamp(20px, 2.4vw, 32px);
+}
+
 .experience {
   width: min(var(--shell-max), calc(100% - var(--gutter) * 2));
   margin-inline: auto;
@@ -1887,7 +1874,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
   transition: transform 1.2s var(--ease);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .gallery-item:hover img {
     transform: scale(1.04);
   }
@@ -2037,7 +2024,7 @@ body.nav-open .menu-toggle span:nth-child(3) {
 }
 
 /* ---- Dark sections at smaller widths ---- */
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .food-card--feature {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2253,15 +2240,6 @@ body.nav-open .menu-toggle span:nth-child(3) {
 
 .stop-link:hover {
   text-decoration-color: var(--ember);
-}
-
-@media (max-width: 640px), (pointer: coarse) {
-  .stop-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-block: -10px;
-  }
 }
 
 .result-stops small {
@@ -2746,4 +2724,244 @@ dialog::backdrop {
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: none; }
+}
+
+/* ==========================================================================
+   10. Motion
+   --------------------------------------------------------------------------
+   Element-level reveals (js/script.js adds .is-visible), scroll-driven image
+   drift where supported, filter settles, and desktop card tilt. Every rule
+   that moves or hides something sits behind prefers-reduced-motion.
+   ========================================================================== */
+
+/* Headlines are split into .line > .line-inner by js/script.js. The padding
+   gives italic overhangs and descenders room inside the clip. */
+.line {
+  display: block;
+  overflow: clip;
+  padding: 0.04em 0.1em 0.16em;
+  margin: -0.04em -0.1em -0.16em;
+}
+
+.line-inner {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Lines rise one after another as their heading is revealed. */
+  .js [data-reveal] .line-inner {
+    transition: transform 1s var(--ease);
+    transition-delay: calc(var(--line-index, 0) * 90ms);
+  }
+
+  .js [data-reveal]:not(.is-visible) .line-inner {
+    transform: translateY(calc(100% + 0.3em));
+  }
+
+  /* Images open through a growing rounded mask. */
+  .js [data-reveal] img {
+    transition: clip-path 1.1s var(--ease) var(--reveal-delay, 0ms);
+  }
+
+  .js [data-reveal]:not(.is-visible) img {
+    clip-path: inset(12% 12% 12% 12% round var(--radius-m));
+  }
+
+  /* Filter changes: matching cards settle in, staggered by script.js. */
+  .destination-card.is-animating {
+    animation: card-in 0.5s var(--ease) both;
+  }
+}
+
+/* A slow drift inside framed images, tied to their place in the viewport. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .card-media img,
+    .food-media img,
+    .intro-figure-media img,
+    .culture-feature > img,
+    .culture-chapter figure img {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+/* Desktop cards lean toward the cursor (--tilt-x/--tilt-y from script.js). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .destination-card,
+  .food-card,
+  .gallery-item {
+    transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
+    transition: transform 0.6s var(--spring), box-shadow 0.4s var(--ease);
+  }
+
+  .destination-card:hover,
+  .food-card:hover,
+  .gallery-item:hover {
+    transform: perspective(900px) translateY(-4px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
+  }
+}
+
+@keyframes drift {
+  from { transform: translateY(-4%) scale(1.08); }
+  to { transform: translateY(4%) scale(1.08); }
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ==========================================================================
+   11. Responsive
+   --------------------------------------------------------------------------
+   Section layouts carry their own 1024 / 768 / 640 rules above. This block
+   holds the cross-cutting ones: touch targets, phone body size, 380px.
+   ========================================================================== */
+
+/* Every tappable thing is at least 44px on phones and touch screens. */
+@media (max-width: 640px), (pointer: coarse) {
+  .text-link,
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .card-title button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -8px;
+  }
+
+  .stop-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -10px;
+  }
+}
+
+/* Phones read body copy at 17px (iOS Body). */
+@media (max-width: 640px) {
+  .card-desc,
+  .culture-feature p,
+  .culture-chapter > p:last-child,
+  .guide-fact p,
+  .food-content > p,
+  .footer-statement,
+  .modal-highlights li {
+    font-size: var(--fs-body);
+  }
+
+  .food-content > .food-note {
+    font-size: var(--fs-body);
+  }
+}
+
+@media (max-width: 380px) {
+  .hero-actions,
+  .closing-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .filter {
+    padding-left: 14px;
+  }
+}
+
+/* ==========================================================================
+   12. Preferences & print
+   ========================================================================== */
+
+/* Reduce Motion: a complete, still page. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hero {
+    --hero-lift: 0 !important;
+  }
+}
+
+/* Reduce Transparency: every glass surface becomes its solid token. */
+@media (prefers-reduced-transparency: reduce) {
+  .nav-shell::before,
+  .glass,
+  .back-to-top,
+  .modal-close,
+  .card-tag,
+  .food-tag,
+  .modal-tag,
+  .btn--glass,
+  .tag-list li,
+  .gallery-caption,
+  .lightbox-close,
+  .lightbox-nav,
+  dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass,
+  .back-to-top,
+  .modal-close,
+  .card-tag,
+  .food-tag,
+  .modal-tag,
+  .site-header[data-tone="light"] .nav-shell::before {
+    background: var(--crema);
+  }
+
+  .nav-shell::before,
+  [data-tone="dark"] .glass,
+  .glass[data-tone="dark"],
+  .btn--glass,
+  .tag-list li,
+  .gallery-caption,
+  .lightbox-close,
+  .lightbox-nav {
+    background: var(--espresso);
+  }
+
+  dialog::backdrop {
+    background: rgba(30, 21, 18, 0.88);
+  }
+}
+
+@media print {
+  .site-header,
+  .back-to-top,
+  .scroll-cue,
+  .share-itinerary,
+  body::before {
+    display: none !important;
+  }
+
+  body,
+  [data-tone="light"] {
+    background: #fff;
+  }
+
+  .scene-visual {
+    position: static;
+    height: auto;
+    max-height: 60vh;
+  }
+
+  .line-inner,
+  [data-reveal] img {
+    transform: none !important;
+    clip-path: none !important;
+  }
 }

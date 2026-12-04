@@ -360,14 +360,43 @@
 
   const revealElements = $$('[data-reveal]');
 
-  /* A gentle stagger for elements that share a grid or list. */
-  $$('.experience-list, .culture-chapters, .food-grid, .guide-facts').forEach((group) => {
+  /* Wrap each <br>-separated chunk of a heading in .line > .line-inner so the
+     lines can rise one after another. <em> and text stay inside their chunk. */
+  function splitLines(heading) {
+    if (heading.querySelector('.line')) return;
+
+    const chunks = [[]];
+    Array.from(heading.childNodes).forEach((node) => {
+      if (node.nodeName === 'BR') chunks.push([]);
+      else chunks[chunks.length - 1].push(node);
+    });
+
+    heading.textContent = '';
+    chunks
+      .filter((nodes) => nodes.some((node) => node.textContent.trim()))
+      .forEach((nodes, index) => {
+        const line = document.createElement('span');
+        const inner = document.createElement('span');
+        line.className = 'line';
+        inner.className = 'line-inner';
+        inner.style.setProperty('--line-index', index);
+        nodes.forEach((node) => inner.append(node));
+        line.append(inner);
+        heading.append(line);
+      });
+  }
+
+  $$('.display, .closing-title').forEach(splitLines);
+
+  /* A gentle stagger for elements that share a grid or list. A custom
+     property, so it delays only the reveal, never hover or press feedback. */
+  $$('.culture-chapters, .food-grid, .guide-facts').forEach((group) => {
     const children = Array.from(group.children).filter((child) =>
       child.hasAttribute('data-reveal')
     );
 
     children.forEach((child, index) => {
-      child.style.transitionDelay = `${Math.min(index * 70, 280)}ms`;
+      child.style.setProperty('--reveal-delay', `${Math.min(index * 70, 280)}ms`);
     });
   });
 
@@ -416,6 +445,8 @@
     });
   }
 
+  /* No view transition here: Chrome sends every tap during one to <html>,
+     so a quick second tap would be lost. Cards settle in instead. */
   function setDestinationFilter(filter) {
     if (!destinationGrid) return;
 
@@ -468,6 +499,35 @@
       card.addEventListener('animationend', () => {
         card.classList.remove('is-animating');
         card.style.animationDelay = '';
+      });
+    });
+  }
+
+  /* Card tilt: a slight 3D lean toward the cursor on desktop pointers. */
+  const tiltQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  if (tiltQuery.matches && !prefersReducedMotion()) {
+    const MAX_TILT = 3;
+
+    $$('.destination-card, .food-card, .gallery-item').forEach((card) => {
+      let frame = 0;
+
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+        window.cancelAnimationFrame(frame);
+        frame = window.requestAnimationFrame(() => {
+          card.style.setProperty('--tilt-x', `${(x * 2 * MAX_TILT).toFixed(2)}deg`);
+          card.style.setProperty('--tilt-y', `${(-y * 2 * MAX_TILT).toFixed(2)}deg`);
+        });
+      });
+
+      card.addEventListener('pointerleave', () => {
+        window.cancelAnimationFrame(frame);
+        card.style.removeProperty('--tilt-x');
+        card.style.removeProperty('--tilt-y');
       });
     });
   }

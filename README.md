@@ -16,23 +16,29 @@ Then visit <http://localhost:8000>.
 
 ```
 index.html              Page structure, sections, dialogs, inline SVG icons
-css/style.css           Design tokens, layout, components, responsive rules, print styles
-js/script.js            Navigation, filters, planner, lightbox, dialog/focus management
+css/style.css           Brand system: tokens, type, components, sections, motion, preferences
+css/story.css           Pinned scroll scenes for the dark, photo-led sections
+js/script.js            Navigation, filters, planner, lightbox, reveals, card tilt, dialogs
+js/story.js             Scroll scene state, hero lift, navbar tone and chapter
 assets/images/          32 local photographs (Wikimedia Commons)
+assets/fonts/           Barabara (the wordmark face)
 assets/icons/favicon.svg
+tests/                  Playwright checks (brand system and scrollytelling)
 ```
 
 ## Features
 
-- Cinematic hero, reading-progress bar, sticky header, and active-section navigation
-- Full-screen scrollytelling scenes with pinned visuals, chapter rail, and scroll-linked choreography
-- Filterable destination grid with detail dialogs
-- 45-combination trip planner (5 landscapes × 3 durations × 3 paces)
+- One brand system: Barabara wordmark, Fraunces headings, system text; a kapeng-barako palette (Espresso, Roast, Bean, Crema, Oat, Ember) in a fixed light/dark section rhythm
+- Floating glass navbar whose tone follows the section beneath it, with the current chapter and its progress
+- Hero that lifts into a rounded card as Province slides up over it
+- Pinned full-bleed photo scenes for the dark sections; light sections scroll as plain flow
+- Headlines that rise line by line, images that open through a rounded mask, scroll-linked image drift, and a slight desktop card tilt
+- Filterable destination grid with detail dialogs (bottom sheets on phones)
+- 45-combination trip planner (5 landscapes × 3 durations × 3 paces) with a day-by-day route line and sharing
 - Accessible gallery lightbox (keyboard arrows, Escape, swipe, wrap-around)
-- Scroll-triggered reveals and count-up statistics via `IntersectionObserver`
 - Mobile navigation with focus trapping and Escape-to-close
 - Native `<dialog>` modals, focus restoration, and body scroll locking
-- Reduced-motion and print styles; responsive from 320 px upward
+- 44 px touch targets, Reduce Motion, Reduce Transparency, and print styles; responsive from 320 px upward
 
 ## Verification
 
@@ -40,6 +46,7 @@ Serve the folder on port 8765, then run the Playwright checks:
 
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1
+node tests/brand.js
 node tests/story-structure.js
 node tests/story-layout.js
 node tests/story-state.js

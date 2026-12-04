@@ -21,13 +21,15 @@ const { assert, createPage, check } = require('./helpers');
     assert.notStrictEqual(transform, 'none');
   }));
 
-  results.push(await check('active step is revealed with a transform', async () => {
-    const styles = await motion.page.locator('#province .scene-step.is-active').evaluate((el) => {
-      const style = getComputedStyle(el);
-      return { opacity: Number(style.opacity), transform: style.transform };
-    });
-    assert.ok(styles.opacity > 0.9, `opacity was ${styles.opacity}`);
-    assert.notStrictEqual(styles.transform, 'none');
+  results.push(await check('display headings rise line by line', async () => {
+    const lines = await motion.page.evaluate(() => ({
+      shown: [...document.querySelectorAll('#province .display .line-inner')].map((el) => getComputedStyle(el).transform),
+      waiting: getComputedStyle(document.querySelector('.closing-title .line-inner')).transform
+    }));
+    assert.ok(lines.shown.length >= 2, `${lines.shown.length} province lines`);
+    /* Shown lines have risen to (within a pixel of) their resting place. */
+    lines.shown.forEach((t) => assert.ok(t === 'none' || Math.abs(Number(t.split(',')[5].replace(')', ''))) < 1, `shown line at ${t}`));
+    assert.notStrictEqual(lines.waiting, 'none');
   }));
   results.push(await check('no console errors with motion allowed', async () => {
     assert.deepStrictEqual(motion.consoleErrors, []);

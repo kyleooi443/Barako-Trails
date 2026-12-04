@@ -376,6 +376,144 @@ const tasks = {
       }
     }));
     await browser.close();
+  },
+
+  8: async (results) => {
+    const { browser, page } = await createPage();
+
+    results.push(await check('display headings are split into lines', async () => {
+      assert.ok(await page.locator('#destinations .display .line-inner').count() >= 2);
+    }));
+
+    results.push(await check('no step fades remain', async () => {
+      const faded = await page.locator('.scene-step').evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== '1').length);
+      assert.strictEqual(faded, 0);
+    }));
+
+    results.push(await check('rapid filter taps settle on the last filter', async () => {
+      /* Raw taps 60ms apart: no actionability waits, like a person correcting a tap. */
+      await page.locator('.filter[data-filter="mountains"]').scrollIntoViewIfNeeded();
+      for (const f of ['mountains', 'beaches', 'all']) {
+        const r = await page.locator(`.filter[data-filter="${f}"]`).boundingBox();
+        await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+        await page.waitForTimeout(60);
+      }
+      await page.waitForTimeout(900);
+      const s = await page.evaluate(() => ({
+        visible: [...document.querySelectorAll('.destination-card')].filter((c) => !c.hidden).length,
+        active: document.querySelector('.filter.is-active').dataset.filter
+      }));
+      assert.deepStrictEqual(s, { visible: 8, active: 'all' });
+    }));
+    await browser.close();
+
+    results.push(await check('reveals work without scroll timelines', async () => {
+      const raw = await rawPage({ width: 1440, height: 900 }, (p) => p.addInitScript(() => { CSS.supports = () => false; }));
+      await raw.page.goto(URL, { waitUntil: 'load' });
+      const height = await raw.page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < height; y += 400) {
+        await raw.page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await raw.page.waitForTimeout(40);
+      }
+      await raw.page.waitForTimeout(500);
+      const hidden = await raw.page.locator('[data-reveal]:not(.is-visible)').count();
+      await raw.browser.close();
+      assert.strictEqual(hidden, 0);
+    }));
+
+    results.push(await check('reduced motion: nothing hidden or transformed', async () => {
+      const reduced = await createPage({ reducedMotion: 'reduce' });
+      const bad = await reduced.page.locator('.line-inner, [data-reveal], [data-reveal] img').evaluateAll((els) => els
+        .map((el) => { const cs = getComputedStyle(el); return `${el.className || el.tagName}|${cs.transform}|${cs.opacity}|${cs.clipPath}`; })
+        .filter((s) => !s.endsWith('|none|1|none')));
+      await reduced.browser.close();
+      assert.deepStrictEqual(bad, []);
+    }));
+  },
+
+  9: async (results) => {
+    results.push(await check('reduced transparency makes glass solid', async () => {
+      const raw = await rawPage({ width: 1440, height: 900 });
+      const cdp = await raw.page.context().newCDPSession(raw.page);
+      await cdp.send('Emulation.setEmulatedMedia', { features: [
+        { name: 'prefers-reduced-transparency', value: 'reduce' },
+        { name: 'prefers-reduced-motion', value: 'reduce' }
+      ] });
+      await raw.page.goto(URL, { waitUntil: 'load' });
+      const s = await raw.page.evaluate(() => {
+        const glass = getComputedStyle(document.querySelector('.nav-shell'), '::before');
+        return {
+          blur: glass.backdropFilter,
+          bg: glass.backgroundColor,
+          faded: [...document.querySelectorAll('[data-reveal]')].filter((el) => getComputedStyle(el).opacity !== '1').length
+        };
+      });
+      await raw.browser.close();
+      assert.strictEqual(s.blur, 'none');
+      assert.ok(['rgb(245, 237, 227)', 'rgb(30, 21, 18)'].includes(s.bg), `glass bg ${s.bg}`);
+      assert.strictEqual(s.faded, 0);
+    }));
+
+    const { browser, page } = await createPage();
+
+    results.push(await check('only palette colours in use', async () => {
+      const bad = await page.evaluate(() => {
+        const allowed = new Set(['30,21,18', '58,38,32', '92,74,63', '245,237,227', '232,220,203', '168,80,31', '224,122,63', '255,255,255', '0,0,0']);
+        const out = new Set();
+        document.querySelectorAll('body *').forEach((el) => {
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || el.getClientRects().length === 0) return;
+          ['color', 'backgroundColor', 'borderTopColor'].forEach((prop) => {
+            const parts = (cs[prop].match(/[\d.]+/g) || []).map(Number);
+            if (parts.length < 3 || parts[3] === 0) return;
+            const key = parts.slice(0, 3).join(',');
+            if (!allowed.has(key)) out.add(`${el.className || el.tagName}.${prop}=${key}`);
+          });
+        });
+        return [...out];
+      });
+      assert.deepStrictEqual(bad, []);
+    }));
+
+    results.push(await check('radius tokens only', async () => {
+      const bad = await page.evaluate(() => {
+        const ok = new Set(['0px', '12px', '20px', '999px', '50%']);
+        const out = new Set();
+        document.querySelectorAll('body *').forEach((el) => {
+          const r = getComputedStyle(el).borderTopLeftRadius;
+          if (!ok.has(r)) out.add(`${el.className || el.tagName}=${r}`);
+        });
+        return [...out];
+      });
+      assert.deepStrictEqual(bad, []);
+    }));
+
+    results.push(await check('uppercase only on labels and logo', async () => {
+      const s = await page.evaluate(() => {
+        const allowed = '.section-label, .hero-eyebrow, .hero-title, .brand-word, .footer-wordmark';
+        const upper = [...document.querySelectorAll('body *')].filter((el) => {
+          const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          return own && el.getClientRects().length && getComputedStyle(el).textTransform === 'uppercase';
+        });
+        return { total: upper.length, stray: upper.filter((el) => !el.closest(allowed)).map((el) => el.className || el.tagName) };
+      });
+      assert.deepStrictEqual(s.stray, []);
+      assert.ok(s.total <= 20, `${s.total} uppercase elements`);
+    }));
+
+    results.push(await check('section headings keep clear of their asides', async () => {
+      const tight = await page.evaluate(() => [...document.querySelectorAll('.section-head')].flatMap((head) => {
+        const h = head.querySelector('.display');
+        const aside = head.querySelector('.section-aside');
+        if (!h || !aside) return [];
+        const a = h.getBoundingClientRect();
+        const b = aside.getBoundingClientRect();
+        const sideBySide = b.left >= a.right || b.right <= a.left;
+        return sideBySide || b.top - a.bottom >= 16 ? [] : [`${head.className} gap ${Math.round(b.top - a.bottom)}`];
+      }));
+      assert.deepStrictEqual(tight, []);
+    }));
+    await browser.close();
   }
 };
 

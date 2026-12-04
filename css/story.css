@@ -2,7 +2,7 @@
    Scrollytelling scene layer
    --------------------------------------------------------------------------
    Scene layout, sticky visuals, and step panels.
-   Motion choreography is added under .has-story in Task 4.
+   Scroll-linked motion lives under .has-story; element reveals are in style.css.
    ========================================================================== */
 
 .hero .story-scene {
@@ -114,30 +114,6 @@
     transform-origin: center center;
     will-change: transform;
   }
-
-  .has-story .scene-step {
-    opacity: 0.4;
-    transform: translate3d(0, 30px, 0);
-    transition: opacity 0.7s var(--ease), transform 0.9s var(--ease);
-  }
-
-  .has-story .scene-step.is-active {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-
-  .has-story .scene-step.is-active .section-label {
-    transition-delay: 0.04s;
-  }
-
-  .has-story .scene-step.is-active .display {
-    transition-delay: 0.09s;
-  }
-
-  .has-story .scene-step.is-active .section-note,
-  .has-story .scene-step.is-active .section-aside {
-    transition-delay: 0.14s;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -154,8 +130,8 @@
   }
 }
 
-/* Phones: steps take their natural height and never fade, so there are no
-   blank screen-tall gaps and no washed-out text below the active step. */
+/* Phones: steps take their natural height, so there are no blank
+   screen-tall gaps between pinned moments. */
 @media (max-width: 767px) {
   .scene-step {
     min-height: 0;
@@ -164,10 +140,5 @@
 
   .hero .scene-step {
     min-height: 100svh;
-  }
-
-  .has-story .scene-step {
-    opacity: 1;
-    transform: none;
   }
 }
