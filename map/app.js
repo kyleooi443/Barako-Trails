@@ -30,6 +30,7 @@ const COPY = {
   posted: 'Memory posted',
   postFailed: "Couldn't post your memory. Check your connection and try again.",
   rateLimit: "You've posted 5 memories this hour. Try again later.",
+  badPhoto: "This photo can't be used. Choose a JPEG or PNG, or post without a photo.",
   confirmDelete: "Delete this memory? This can't be undone.",
   deleteFailed: "Couldn't delete your memory. Try again."
 };
@@ -162,7 +163,7 @@ deleteButton.addEventListener('click', async () => {
     markers.delete(pin.id);
     document.querySelector('.map-empty').hidden = markers.size > 0;
   } catch {
-    say(COPY.deleteFailed, true);
+    say(COPY.deleteFailed);
   }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMemory(); });
@@ -195,7 +196,7 @@ async function loadPins() {
   }
   try {
     const pins = await listPins();
-    pins.forEach(renderPin);
+    pins.reverse().forEach(renderPin); // oldest first, so newer pins sit on top
     actions.querySelector('.map-empty').hidden = pins.length > 0;
   } catch {
     say(COPY.pinsDown);
@@ -270,6 +271,7 @@ search.addEventListener('keydown', (e) => {
     e.preventDefault();
     choosePlace(Math.max(active, 0));
   } else if (e.key === 'Escape') {
+    e.stopPropagation(); // clear the list without closing an open memory
     showPlaces([]);
   }
 });
@@ -420,10 +422,10 @@ form.addEventListener('submit', async (e) => {
     postForm.close();
     resetForm();
     document.querySelector('.map-empty').hidden = true;
-    openMemory(row, renderPin(row));
+    openMemory(row, renderPin(row), true); // focus the memory, not the hidden pick button
     say(COPY.posted, true);
   } catch (error) {
-    postError.textContent = error.kind === 'rate-limit' ? COPY.rateLimit : COPY.postFailed;
+    postError.textContent = { 'rate-limit': COPY.rateLimit, photo: COPY.badPhoto }[error.kind] || COPY.postFailed;
     postError.hidden = false;
   } finally {
     submit.textContent = 'Post memory';

@@ -1,12 +1,15 @@
 /* Batangas memory map: network and file work. No DOM code lives here. */
 import config from './config.js';
 
-export const isConnected = Boolean(config.supabaseUrl && config.supabaseKey);
+/* Also false when the supabase-js script is blocked: the map still works, posting doesn't. */
+export const isConnected = Boolean(config.supabaseUrl && config.supabaseKey && window.supabase);
 
 const sb = isConnected ? window.supabase.createClient(config.supabaseUrl, config.supabaseKey) : null;
 
+/* shortcut: newest 1,000 pins, one HTML marker each; past ~300 pins switch to a
+   clustered GeoJSON source, and past 1,000 page the query by map bounds. */
 export async function listPins() {
-  const { data, error } = await sb.from('pins').select('*').order('created_at');
+  const { data, error } = await sb.from('pins').select('*').order('created_at', { ascending: false }).limit(1000);
   if (error) throw error;
   return data;
 }
@@ -60,10 +63,18 @@ export async function shrinkPhoto(file) {
 }
 
 /* Signs this browser in anonymously on its first post. Throws an Error whose
-   kind is 'rate-limit' (the database's hourly cap) or 'failed'. */
+   kind is 'photo' (the browser can't read it), 'rate-limit' (the hourly cap) or 'failed'. */
 export async function postPin({ lng, lat, quote, name, song, photo }) {
   const photos = sb.storage.from('pin-photos');
   let photoPath = null;
+  let jpeg = null;
+  if (photo) {
+    try {
+      jpeg = await shrinkPhoto(photo);
+    } catch (error) {
+      throw Object.assign(new Error('photo unreadable', { cause: error }), { kind: 'photo' });
+    }
+  }
   try {
     let { data: { session } } = await sb.auth.getSession();
     if (!session) {
@@ -71,9 +82,9 @@ export async function postPin({ lng, lat, quote, name, song, photo }) {
       if (error) throw error;
       session = data.session;
     }
-    if (photo) {
+    if (jpeg) {
       photoPath = `${session.user.id}/${crypto.randomUUID()}.jpg`;
-      const { error } = await photos.upload(photoPath, await shrinkPhoto(photo), { contentType: 'image/jpeg' });
+      const { error } = await photos.upload(photoPath, jpeg, { contentType: 'image/jpeg' });
       if (error) {
         photoPath = null;
         throw error;
@@ -100,9 +111,13 @@ export async function postPin({ lng, lat, quote, name, song, photo }) {
   }
 }
 
-/* Row first: if the database refuses, the photo stays with its memory. */
+/* Photo first: if it can't be removed, the memory stays and nothing is left
+   public without it. Removing an already-gone photo succeeds, so a retry works. */
 export async function deletePin(pin) {
+  if (pin.photo_path) {
+    const { error } = await sb.storage.from('pin-photos').remove([pin.photo_path]);
+    if (error) throw error;
+  }
   const { error } = await sb.from('pins').delete().eq('id', pin.id);
   if (error) throw error;
-  if (pin.photo_path) await sb.storage.from('pin-photos').remove([pin.photo_path]);
 }

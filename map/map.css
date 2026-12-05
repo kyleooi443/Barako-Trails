@@ -247,7 +247,8 @@ input[type="search"]::-webkit-search-cancel-button {
   height: 28px;
   border: 2px solid #FFFFFF;
   border-radius: 50% 50% 50% 0;
-  background: var(--ember-dark);
+  /* Ember, not Ember-dark: 5.6:1 on the white map (Ember-dark was 2.99:1). */
+  background: var(--ember);
   box-shadow: 0 2px 6px rgba(30, 21, 18, 0.3);
   content: "";
   transform: rotate(-45deg);
@@ -265,7 +266,11 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .pin.is-open::before {
-  background: var(--ember);
+  background: var(--espresso);
+}
+
+.pin.is-open::after {
+  background: #FFFFFF;
 }
 
 /* ---- Memory panel: bottom sheet on phones, side panel on desktop ---- */
@@ -807,6 +812,11 @@ textarea.post-field {
 
 .map-actions > * {
   pointer-events: auto;
+}
+
+/* No map, no spot to pick. */
+body:not([data-map="ready"]) #addMemory {
+  display: none;
 }
 
 .map-add {

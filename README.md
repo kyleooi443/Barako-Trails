@@ -62,7 +62,7 @@ Then run `node tests/map-live.js` to check the rules against the real project.
 
 - **Moderation:** delete a bad memory in **Table Editor → pins**, then its photo in **Storage → pin-photos** (the folder is the poster's user id).
 - **Free tier:** a project with no traffic for 7 days is paused. Restore it with one click in the dashboard, and check it's awake before a demo.
-- **Limits:** 5 memories per visitor per hour; photos are shrunk to 1600 px and stripped of location data before upload, and must be under 2 MB.
+- **Limits:** 5 memories and 5 photo uploads per visitor per hour; photos are shrunk to 1600 px and stripped of location data before upload, and must be under 2 MB.
 
 ## Verification
 

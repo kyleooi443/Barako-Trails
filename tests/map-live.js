@@ -30,10 +30,15 @@ async function signUp() {
   return { token: body.access_token, id: body.user.id };
 }
 
-async function rest(method, query, { token = KEY, body } = {}) {
+/* No token: the apikey header alone makes the request anonymous. New
+   sb_publishable_ keys aren't JWTs, so they don't go in Authorization. */
+async function rest(method, query, { token, body } = {}) {
   const res = await fetch(`${URL}/rest/v1/pins${query}`, {
     method,
-    headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+    headers: {
+      apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=representation',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
     body: body && JSON.stringify(body)
   });
   const text = await res.text();
@@ -107,6 +112,19 @@ async function upload(user, name, type, bytes) {
   results.push(await check('only JPEG or WebP photos under 2 MB', async () => {
     assert.ok((await upload(A, `${A.id}/x.png`, 'image/png', Buffer.from([0x89, 0x50]))) >= 400, 'PNG accepted');
     assert.ok((await upload(A, `${A.id}/big.jpg`, 'image/jpeg', Buffer.alloc(2 * 1024 * 1024 + 1))) >= 400, 'over 2 MB accepted');
+  }));
+
+  results.push(await check('sixth photo upload in an hour is refused', async () => {
+    const jpeg = Buffer.from([0xFF, 0xD8, 0xFF, 0xD9]);
+    const names = Array.from({ length: 6 }, (_, i) => `${A.id}/0f0e0d0c-0000-4000-8000-00000000001${i}.jpg`);
+    const statuses = [];
+    for (const name of names) statuses.push(await upload(A, name, 'image/jpeg', jpeg));
+    await fetch(`${URL}/storage/v1/object/pin-photos`, {
+      method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${A.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: names })
+    });
+    assert.deepStrictEqual(statuses.slice(0, 5), [200, 200, 200, 200, 200], `${statuses}`);
+    assert.ok(statuses[5] >= 400, `sixth upload → ${statuses[5]}`);
   }));
 
   results.push(await check('sixth post in an hour is refused', async () => {

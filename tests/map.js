@@ -74,7 +74,7 @@ async function mapPage({
   const consoleErrors = [];
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(m.text()); });
   page.on('pageerror', (e) => consoleErrors.push(e.message));
-  const db = { pins: pins.map((p) => ({ ...p })), posts: [], deletes: [], uploads: [] };
+  const db = { pins: pins.map((p) => ({ ...p })), posts: [], deletes: [], uploads: [], queries: [] };
 
   await page.addInitScript(() => {
     window.__plays = [];
@@ -91,6 +91,7 @@ async function mapPage({
   await page.route(`${SUPA}/rest/v1/pins*`, async (r) => {
     const req = r.request();
     const single = /vnd\.pgrst\.object/.test(req.headers().accept || '');
+    if (req.method() === 'GET') db.queries.push(req.url());
     if (req.method() === 'GET') return fail.list ? r.fulfill({ status: 500, json: { message: 'boom' } }) : r.fulfill({ json: db.pins });
     if (req.method() === 'POST') {
       if (fail.post) return r.fulfill({ status: 500, json: { message: 'boom' } });
@@ -119,9 +120,10 @@ async function mapPage({
       db.uploads.push({ url: req.url(), body: req.postDataBuffer() });
       return r.fulfill({ json: { Key: 'pin-photos/x', Id: 'x' } });
     }
-    if (req.method() === 'DELETE') return r.fulfill({ json: [] });
+    if (req.method() === 'DELETE') return fail.remove ? r.fulfill({ status: 400, json: { statusCode: '400', error: 'boom', message: 'boom' } }) : r.fulfill({ json: [] });
     return r.fulfill({ contentType: 'image/png', body: PNG });
   });
+  if (fail.lib) await page.route('https://cdn.jsdelivr.net/npm/@supabase/**', (r) => r.abort());
   await page.route('https://itunes.apple.com/search*', (r) => (fail.songs ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { resultCount: SONGS.length, results: SONGS } })));
   await page.route('https://photon.komoot.io/api/*', (r) => (fail.places ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { type: 'FeatureCollection', features: PLACES } })));
   await page.route('https://audio-ssl.itunes.apple.com/**', (r) => (fail.audio || /dead/.test(r.request().url())
@@ -214,6 +216,9 @@ const tasks = {
       assert.strictEqual(await down.page.getAttribute('body', 'data-map'), 'failed');
       assert.strictEqual((await down.page.locator('#notice').textContent()).trim(), "The map couldn't load. Check your connection and refresh.");
     }));
+    results.push(await check('no add button without a map', async () => {
+      assert.ok(await down.page.locator('#addMemory').isHidden(), 'Add your memory shows with no map');
+    }));
     await down.browser.close();
   }
 };
@@ -258,7 +263,38 @@ Object.assign(tasks, {
       assert.ok(await page.locator('#memory').isHidden(), 'memory still open');
       assert.strictEqual((await lastPlay(m)).act, 'pause');
     }));
+
+    results.push(await check('newest memories load first, up to 1,000', async () => {
+      const q = new URL(m.db.queries[0]).searchParams;
+      assert.strictEqual(q.get('order'), 'created_at.desc');
+      assert.strictEqual(q.get('limit'), '1000');
+    }));
+
+    results.push(await check('pins pass 3:1 against white', async () => {
+      const ratio = await page.locator('button.pin').first().evaluate((el) => {
+        const [r, g, b] = getComputedStyle(el, '::before').backgroundColor.match(/\d+/g).map(Number);
+        const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        return 1.05 / (0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) + 0.05);
+      });
+      assert.ok(ratio >= 3, ratio.toFixed(2));
+    }));
+
+    results.push(await check('escape in search keeps the memory open', async () => {
+      await pinButton(page, 'Lomi at midnight').click();
+      await page.fill('#placeSearch', 'anilao');
+      await page.locator('#placeResults [role="option"]').first().waitFor();
+      await page.keyboard.press('Escape');
+      assert.ok(await page.locator('#placeResults').isHidden(), 'results still open');
+      assert.ok(await page.locator('#memory').isVisible(), 'memory closed');
+    }));
     await m.browser.close();
+
+    const noLib = await mapPage({ fail: { lib: true } });
+    results.push(await check('blocked Supabase script still shows the map', async () => {
+      assert.strictEqual(await noLib.page.getAttribute('body', 'data-map'), 'ready');
+      assert.ok(await noLib.page.getByText("Memories aren't connected yet").isVisible());
+    }));
+    await noLib.browser.close();
 
     const quiet = await mapPage({ pins: [pin()] });
     results.push(await check('no sound before a tap', async () => {
@@ -469,6 +505,10 @@ Object.assign(tasks, {
       assert.strictEqual(await page.getAttribute('#name', 'maxlength'), '40');
     }));
 
+    results.push(await check('name hint promises no name, not anonymity', async () => {
+      assert.strictEqual(await page.getAttribute('#name', 'placeholder'), 'Leave blank to post without a name');
+    }));
+
     results.push(await check('form controls are 44px', async () => {
       const small = await page.locator('#postForm').evaluate((form) => [...form.querySelectorAll('button, input, textarea')]
         .filter((el) => el.offsetParent)
@@ -553,6 +593,10 @@ Object.assign(tasks, {
       assert.ok(text.includes('Sunrise on Mt. Batulao') && text.includes('Ana'), text);
     }));
 
+    results.push(await check('focus lands on the new memory after posting', async () => {
+      assert.ok(await page.evaluate(() => document.activeElement?.matches('.memory-close')), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+    }));
+
     results.push(await check('post sends no user id or timestamp', async () => {
       const body = db.posts[0];
       assert.ok(!('user_id' in body) && !('created_at' in body), JSON.stringify(body));
@@ -601,6 +645,20 @@ Object.assign(tasks, {
     }));
     await p.browser.close();
 
+    const stuck = await mapPage({ fail: { remove: true } });
+    results.push(await check('failed photo removal keeps the memory and says so', async () => {
+      await fillAndPost(stuck.page, { file: await exifJpeg(stuck.page) });
+      await stuck.page.waitForFunction(() => document.getElementById('notice').textContent.includes('Memory posted'));
+      stuck.page.once('dialog', (d) => d.accept());
+      await stuck.page.getByRole('button', { name: 'Delete memory' }).click();
+      await stuck.page.waitForFunction(() => /Couldn't delete/.test(document.getElementById('notice').textContent));
+      assert.deepStrictEqual(stuck.db.deletes, [], 'row deleted while its photo stayed public');
+      assert.strictEqual(await stuck.page.locator('button.pin').count(), 1);
+      await stuck.page.waitForTimeout(4500);
+      assert.strictEqual((await stuck.page.locator('#notice').textContent()).trim(), "Couldn't delete your memory. Try again.");
+    }));
+    await stuck.browser.close();
+
     const failed = await mapPage({ fail: { post: true } });
     results.push(await check('failed post keeps everything typed', async () => {
       await fillAndPost(failed.page, { name: 'Ana' });
@@ -612,6 +670,15 @@ Object.assign(tasks, {
       assert.ok(await failed.page.locator('#postForm button[type="submit"]').isEnabled());
     }));
     await failed.browser.close();
+
+    const heic = await mapPage();
+    results.push(await check('unreadable photo says so', async () => {
+      await fillAndPost(heic.page, { file: Buffer.from('not really an image') });
+      await heic.page.locator('.post-error').waitFor();
+      assert.strictEqual((await heic.page.locator('.post-error').textContent()).trim(), "This photo can't be used. Choose a JPEG or PNG, or post without a photo.");
+      assert.strictEqual(heic.db.posts.length, 0);
+    }));
+    await heic.browser.close();
 
     const capped = await mapPage({ fail: { rate: true } });
     results.push(await check('hourly cap says so', async () => {

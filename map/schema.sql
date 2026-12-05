@@ -64,7 +64,8 @@ create policy "owners delete" on public.pins
   for delete to authenticated using (user_id = (select auth.uid()));
 
 -- Photos: public to read, 2 MB JPEG or WebP, each visitor writes only to a
--- folder named after their own user id.
+-- folder named after their own user id, at most 5 files an hour (the pin cap
+-- doesn't cover storage, so without this one visitor could fill the 1 GB tier).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('pin-photos', 'pin-photos', true, 2097152, array['image/jpeg', 'image/webp'])
 on conflict (id) do update
@@ -75,7 +76,14 @@ on conflict (id) do update
 drop policy if exists "pin photos: upload to own folder" on storage.objects;
 create policy "pin photos: upload to own folder" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'pin-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  with check (
+    bucket_id = 'pin-photos'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (select count(*) from storage.objects o
+         where o.bucket_id = 'pin-photos'
+           and (storage.foldername(o.name))[1] = (select auth.uid())::text
+           and o.created_at > now() - interval '1 hour') < 5
+  );
 
 drop policy if exists "pin photos: see own folder" on storage.objects;
 create policy "pin photos: see own folder" on storage.objects
