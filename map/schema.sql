@@ -31,6 +31,11 @@ alter table public.pins add column if not exists clip_length smallint not null d
 alter table public.pins drop constraint if exists pins_clip_fits;
 alter table public.pins add constraint pins_clip_fits check (clip_start + clip_length <= 30);
 
+-- The map avatar's picture: a 96px JPEG kept in the row as a data URL, so the
+-- map never downloads full photos. Only a small JPEG data URL gets in.
+alter table public.pins add column if not exists photo_thumb text
+  check (char_length(photo_thumb) <= 16000 and photo_thumb ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$');
+
 -- The server, not the browser, decides who posted and when, so the hourly cap
 -- can't be dodged with a forged timestamp.
 create or replace function public.pins_before_insert() returns trigger

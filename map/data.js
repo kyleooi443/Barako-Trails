@@ -16,9 +16,11 @@ export async function listPins() {
 
 const BBOX = '120.55,13.45,121.45,14.25';
 
-/* Apple's catalogue: 30-second previews, Philippine store so OPM shows up. */
+/* Apple's catalogue: 30-second previews, Philippine store so OPM shows up.
+   No media=music: with it, Apple redirects iPhones and iPads to the Music app
+   (musics://), which a web page can't follow. entity=song already means music. */
 export async function searchSongs(term) {
-  const query = new URLSearchParams({ term, media: 'music', entity: 'song', limit: 8, country: 'PH' });
+  const query = new URLSearchParams({ term, entity: 'song', limit: 8, country: 'PH' });
   const res = await fetch(`https://itunes.apple.com/search?${query}`);
   if (!res.ok) throw new Error(`songs ${res.status}`);
   const { results } = await res.json();
@@ -58,8 +60,20 @@ export async function shrinkPhoto(file) {
   const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  /* The map avatar's picture: a centred 96px square, a few KB, stored in the pin
+     row itself so the map never downloads full photos. */
+  const side = Math.min(bitmap.width, bitmap.height);
+  const square = new OffscreenCanvas(96, 96);
+  square.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 96, 96);
   bitmap.close();
-  return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
+  const thumbBlob = await square.convertToBlob({ type: 'image/jpeg', quality: 0.7 });
+  const thumb = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(thumbBlob);
+  });
+  return { jpeg: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.82 }), thumb };
 }
 
 /* Signs this browser in anonymously on its first post. Throws an Error whose
@@ -68,9 +82,10 @@ export async function postPin({ lng, lat, quote, name, song, clip, photo }) {
   const photos = sb.storage.from('pin-photos');
   let photoPath = null;
   let jpeg = null;
+  let thumb = null;
   if (photo) {
     try {
-      jpeg = await shrinkPhoto(photo);
+      ({ jpeg, thumb } = await shrinkPhoto(photo));
     } catch (error) {
       throw Object.assign(new Error('photo unreadable', { cause: error }), { kind: 'photo' });
     }
@@ -95,6 +110,7 @@ export async function postPin({ lng, lat, quote, name, song, clip, photo }) {
       quote: quote.trim(),
       name: name.trim() || null,
       photo_path: photoPath,
+      photo_thumb: photoPath ? thumb : null,
       track_id: song.trackId,
       track_name: song.trackName,
       artist_name: song.artistName,

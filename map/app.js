@@ -194,13 +194,12 @@ function renderPin(pin) {
   const avatar = document.createElement('span');
   avatar.className = 'pin-avatar';
   avatar.innerHTML = PERSON;
-  if (pin.photo_path) {
-    /* shortcut: markers load the full post photo (up to 1600px); past ~100 photo
-       pins, upload a small thumbnail beside each photo and show that here. */
+  if (pin.photo_thumb || pin.photo_path) {
     const img = document.createElement('img');
     img.alt = '';
     img.loading = 'lazy';
-    img.src = photoUrl(pin.photo_path);
+    /* Memories posted before thumbnails existed fall back to the full photo. */
+    img.src = pin.photo_thumb || photoUrl(pin.photo_path);
     img.addEventListener('error', () => img.remove()); // the person shows through
     avatar.append(img);
   }

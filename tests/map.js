@@ -63,18 +63,18 @@ const TOKEN = `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ sub: 'user-1',
 
 async function mapPage({
   viewport = { width: 1440, height: 900 }, reducedMotion = 'no-preference', colorScheme = 'light',
-  connected = true, pins = [], fail = {}, geo, hash = ''
+  connected = true, pins = [], fail = {}, geo, hash = '', userAgent
 } = {}) {
   const browser = await chromium.launch({ executablePath: EXECUTABLE, headless: true });
   const context = await browser.newContext({
-    viewport, reducedMotion, colorScheme,
+    viewport, reducedMotion, colorScheme, ...(userAgent ? { userAgent } : {}),
     ...(geo ? { geolocation: geo, permissions: ['geolocation'] } : {})
   });
   const page = await context.newPage();
   const consoleErrors = [];
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(m.text()); });
   page.on('pageerror', (e) => consoleErrors.push(e.message));
-  const db = { pins: pins.map((p) => ({ ...p })), posts: [], deletes: [], uploads: [], queries: [] };
+  const db = { pins: pins.map((p) => ({ ...p })), posts: [], deletes: [], uploads: [], queries: [], photoLoads: [] };
 
   await page.addInitScript(() => {
     window.__plays = [];
@@ -125,11 +125,20 @@ async function mapPage({
       return r.fulfill({ json: { Key: 'pin-photos/x', Id: 'x' } });
     }
     if (req.method() === 'DELETE') return fail.remove ? r.fulfill({ status: 400, json: { statusCode: '400', error: 'boom', message: 'boom' } }) : r.fulfill({ json: [] });
+    db.photoLoads.push(req.url());
     if (/dead/.test(req.url())) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ contentType: 'image/png', body: PNG });
   });
   if (fail.lib) await page.route('https://cdn.jsdelivr.net/npm/@supabase/**', (r) => r.abort());
-  await page.route('https://itunes.apple.com/search*', (r) => (fail.songs ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { resultCount: SONGS.length, results: SONGS } })));
+  await page.route('https://itunes.apple.com/search*', (r) => {
+    if (fail.songs) return r.fulfill({ status: 500, body: '' });
+    /* Apple sends iPhones and iPads asking for media=music off to the Music app. */
+    const url = new URL(r.request().url());
+    if (/iPhone|iPad/.test(r.request().headers()['user-agent']) && url.searchParams.get('media') === 'music') {
+      return r.fulfill({ status: 301, headers: { location: `musics://mzstoreservices-st.itunes.apple.com${url.pathname}${url.search}`, 'access-control-allow-origin': '*' } });
+    }
+    return r.fulfill({ json: { resultCount: SONGS.length, results: SONGS } });
+  });
   await page.route('https://photon.komoot.io/api/*', (r) => (fail.places ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { type: 'FeatureCollection', features: PLACES } })));
   await page.route('https://audio-ssl.itunes.apple.com/**', (r) => {
     if (fail.audio || /dead/.test(r.request().url())) return r.fulfill({ status: 404, body: '' });
@@ -241,10 +250,15 @@ const pinButton = (page, text) => page.getByRole('button', { name: new RegExp(`^
 Object.assign(tasks, {
   /* Pins, memory panel, player */
   2: async (results) => {
-    const A = pin({ quote: 'The water at Anilao was so clear we could see every fish', name: 'Kyle', photo_path: 'user-x/a.jpg' });
+    const THUMB = `data:image/png;base64,${PNG.toString('base64')}`;
+    const A = pin({ quote: 'The water at Anilao was so clear we could see every fish', name: 'Kyle', photo_path: 'user-x/a.jpg', photo_thumb: THUMB });
     const B = pin({ quote: 'Lomi at midnight after the long drive home' });
     const m = await mapPage({ pins: [A, B] });
     const { page } = m;
+
+    results.push(await check('map avatars use the thumbnail, never the full photo', async () => {
+      assert.deepStrictEqual(m.db.photoLoads, []);
+    }));
 
     results.push(await check('each pin is a labelled 44px button', async () => {
       const pins = await page.locator('button.pin').evaluateAll((els) => els.map((el) => [el.getAttribute('aria-label'), el.offsetWidth, el.offsetHeight]));
@@ -290,7 +304,7 @@ Object.assign(tasks, {
       });
       const withPhoto = await avatar('The water at Anilao');
       assert.ok(withPhoto.round, 'photo avatar is not round');
-      assert.strictEqual(withPhoto.img, `${SUPA}/storage/v1/object/public/pin-photos/user-x/a.jpg`);
+      assert.strictEqual(withPhoto.img, THUMB);
       const without = await avatar('Lomi at midnight');
       assert.ok(without.round, 'person avatar is not round');
       assert.strictEqual(without.img, null);
@@ -606,6 +620,18 @@ Object.assign(tasks, {
     }));
     await phone.browser.close();
 
+    const iphone = await mapPage({
+      viewport: { width: 390, height: 844 },
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+    });
+    results.push(await check('song search works on an iPhone', async () => {
+      await openForm(iphone.page);
+      await iphone.page.fill('#songSearch', 'ben');
+      await iphone.page.waitForFunction(() => document.querySelectorAll('#songResults .song-choose').length || /isn't responding/.test(document.getElementById('songResults').textContent));
+      assert.strictEqual(await iphone.page.locator('#songResults .song-choose').count(), SONGS.length, await iphone.page.locator('#songResults').textContent());
+    }));
+    await iphone.browser.close();
+
     const down = await mapPage({ fail: { songs: true } });
     results.push(await check('song search down says so', async () => {
       await openForm(down.page);
@@ -684,8 +710,8 @@ Object.assign(tasks, {
       assert.ok(!('user_id' in body) && !('created_at' in body), JSON.stringify(body));
       assert.ok(body.lng >= BBOX.w && body.lng <= BBOX.e && body.lat >= BBOX.s && body.lat <= BBOX.n, `${body.lng},${body.lat}`);
       assert.deepStrictEqual(
-        [body.quote, body.name, body.photo_path, body.track_id, body.track_name, body.artist_name, body.preview_url, body.artwork_url],
-        ['Sunrise on Mt. Batulao with the whole barkada', 'Ana', null, 1, 'Maybe the Night', 'Ben&Ben', SONGS[0].previewUrl, SONGS[0].artworkUrl100]
+        [body.quote, body.name, body.photo_path, body.photo_thumb, body.track_id, body.track_name, body.artist_name, body.preview_url, body.artwork_url],
+        ['Sunrise on Mt. Batulao with the whole barkada', 'Ana', null, null, 1, 'Maybe the Night', 'Ben&Ben', SONGS[0].previewUrl, SONGS[0].artworkUrl100]
       );
     }));
 
@@ -730,6 +756,17 @@ Object.assign(tasks, {
       assert.deepStrictEqual(size, [1600, 1067]);
       assert.match(p.db.posts[0].photo_path, /^user-1\/[\w-]+\.jpg$/);
       assert.ok(p.db.uploads[0].url.endsWith(p.db.posts[0].photo_path), p.db.uploads[0].url);
+    }));
+    results.push(await check('a small square thumbnail is saved for the map avatar', async () => {
+      const thumb = p.db.posts[0].photo_thumb;
+      assert.match(thumb || '', /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
+      assert.ok(thumb.length <= 16000, `${thumb.length} characters`);
+      const size = await p.page.evaluate(async (url) => {
+        const bmp = await createImageBitmap(await (await fetch(url)).blob());
+        return [bmp.width, bmp.height];
+      }, thumb);
+      assert.deepStrictEqual(size, [96, 96]);
+      assert.strictEqual(await p.page.locator('button.pin .pin-avatar img').getAttribute('src'), thumb);
     }));
     await p.browser.close();
 

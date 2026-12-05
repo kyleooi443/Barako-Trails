@@ -147,6 +147,15 @@ async function upload(user, name, type, bytes) {
     assert.deepStrictEqual([ok.body[0].clip_start, ok.body[0].clip_length], [10, 8]);
   }));
 
+  results.push(await check('thumbnails must be small JPEG data URLs', async () => {
+    for (const photo_thumb of ['javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', `data:image/jpeg;base64,${'A'.repeat(16000)}`]) {
+      const res = await rest('POST', '', { token: B.token, body: pinBody({ photo_thumb }) });
+      assert.strictEqual(res.status, 400, `${photo_thumb.slice(0, 30)} → ${res.status}`);
+    }
+    const ok = await rest('POST', '', { token: B.token, body: pinBody({ photo_thumb: 'data:image/jpeg;base64,/9j/2wBDAA==' }) });
+    assert.strictEqual(ok.status, 201, JSON.stringify(ok.body));
+  }));
+
   results.push(await check('you cannot delete someone else\'s pin', async () => {
     const res = await rest('DELETE', `?id=eq.${first.id}`, { token: B.token });
     assert.deepStrictEqual(res.body, []);
