@@ -270,9 +270,20 @@ Object.assign(tasks, {
       assert.strictEqual(q.get('limit'), '1000');
     }));
 
+    results.push(await check('memories and the spot picker show a person, not a teardrop', async () => {
+      const shapes = await page.evaluate(() => ['button.pin', '.pick-pin'].map((sel) => {
+        const el = document.querySelector(sel);
+        return [sel, getComputedStyle(el, '::before').content, Boolean(el.querySelector('svg .pin-head') && el.querySelector('svg .pin-body'))];
+      }));
+      for (const [sel, before, person] of shapes) {
+        assert.strictEqual(before, 'none', `${sel} still draws a teardrop`);
+        assert.ok(person, `${sel} has no person figure`);
+      }
+    }));
+
     results.push(await check('pins pass 3:1 against white', async () => {
-      const ratio = await page.locator('button.pin').first().evaluate((el) => {
-        const [r, g, b] = getComputedStyle(el, '::before').backgroundColor.match(/\d+/g).map(Number);
+      const ratio = await page.locator('button.pin .pin-body').first().evaluate((el) => {
+        const [r, g, b] = getComputedStyle(el).fill.match(/\d+/g).map(Number);
         const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
         return 1.05 / (0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) + 0.05);
       });

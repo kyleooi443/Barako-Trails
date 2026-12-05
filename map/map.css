@@ -228,7 +228,7 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* ---- Pins: an Ember teardrop with an Espresso dot, tip on the point ---- */
+/* ---- Pins: an Ember person standing on the spot, feet on the point ---- */
 .pin {
   position: relative;
   width: 44px;
@@ -239,38 +239,29 @@ input[type="search"]::-webkit-search-cancel-button {
   cursor: pointer;
 }
 
-.pin::before {
-  position: absolute;
-  top: 10px;
-  left: 8px;
-  width: 28px;
-  height: 28px;
-  border: 2px solid #FFFFFF;
-  border-radius: 50% 50% 50% 0;
+.pin svg,
+.pick-pin svg {
+  display: block;
+  overflow: visible;
+}
+
+.pin-head,
+.pin-body {
   /* Ember, not Ember-dark: 5.6:1 on the white map (Ember-dark was 2.99:1). */
-  background: var(--ember);
-  box-shadow: 0 2px 6px rgba(30, 21, 18, 0.3);
-  content: "";
-  transform: rotate(-45deg);
+  fill: var(--ember);
+  stroke: #FFFFFF;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
-.pin::after {
-  position: absolute;
-  top: 20px;
-  left: 18px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--espresso);
-  content: "";
+.pin-ground {
+  fill: rgba(30, 21, 18, 0.3);
 }
 
-.pin.is-open::before {
-  background: var(--espresso);
-}
-
-.pin.is-open::after {
-  background: #FFFFFF;
+.pin.is-open .pin-head,
+.pin.is-open .pin-body {
+  fill: var(--espresso);
 }
 
 /* ---- Memory panel: bottom sheet on phones, side panel on desktop ---- */
@@ -460,7 +451,7 @@ input[type="search"]::-webkit-search-cancel-button {
   from { transform: translateY(100%); }
 }
 
-/* ---- Pick mode: a fixed centre pin, tip on the map's centre ---- */
+/* ---- Pick mode: a fixed centre person, feet on the map's centre ---- */
 .pick-pin {
   position: fixed;
   top: 50%;
@@ -470,33 +461,6 @@ input[type="search"]::-webkit-search-cancel-button {
   height: 44px;
   margin: -44px 0 0 -22px;
   pointer-events: none;
-}
-
-.pick-pin::before,
-.pick-pin::after {
-  position: absolute;
-  content: "";
-}
-
-.pick-pin::before {
-  top: 10px;
-  left: 8px;
-  width: 28px;
-  height: 28px;
-  border: 2px solid #FFFFFF;
-  border-radius: 50% 50% 50% 0;
-  background: var(--ember);
-  box-shadow: 0 4px 10px rgba(30, 21, 18, 0.35);
-  transform: rotate(-45deg);
-}
-
-.pick-pin::after {
-  top: 20px;
-  left: 18px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #FFFFFF;
 }
 
 .pick-pin[hidden] {

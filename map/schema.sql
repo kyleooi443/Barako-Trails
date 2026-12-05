@@ -73,16 +73,26 @@ on conflict (id) do update
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
+-- A policy on storage.objects can't read storage.objects itself (Postgres stops
+-- it as infinite recursion), so the hourly count runs in a security definer
+-- function, outside row security. It only counts the caller's own folder.
+create or replace function public.my_pin_photos_last_hour() returns bigint
+language sql stable security definer set search_path = '' as $$
+  select count(*) from storage.objects o
+  where o.bucket_id = 'pin-photos'
+    and (storage.foldername(o.name))[1] = auth.uid()::text
+    and o.created_at > now() - interval '1 hour';
+$$;
+revoke execute on function public.my_pin_photos_last_hour() from public, anon;
+grant execute on function public.my_pin_photos_last_hour() to authenticated;
+
 drop policy if exists "pin photos: upload to own folder" on storage.objects;
 create policy "pin photos: upload to own folder" on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'pin-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
-    and (select count(*) from storage.objects o
-         where o.bucket_id = 'pin-photos'
-           and (storage.foldername(o.name))[1] = (select auth.uid())::text
-           and o.created_at > now() - interval '1 hour') < 5
+    and (select public.my_pin_photos_last_hour()) < 5
   );
 
 drop policy if exists "pin photos: see own folder" on storage.objects;

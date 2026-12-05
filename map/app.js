@@ -112,6 +112,11 @@ let openPin = null;
 let opener = null;
 const deleteButton = memory.querySelector('.memory-delete');
 const markers = new Map();
+/* A person standing on the spot: feet at the bottom edge, where the marker anchors. */
+const PERSON = '<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true" focusable="false">'
+  + '<ellipse class="pin-ground" cx="22" cy="42" rx="7" ry="1.8"/>'
+  + '<circle class="pin-head" cx="22" cy="9.5" r="6"/>'
+  + '<path class="pin-body" d="M13 26a9 9 0 0 1 18 0v4a2 2 0 0 1-2 2h-2v7a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-7h-2a2 2 0 0 1-2-2z"/></svg>';
 
 function openMemory(pin, button, fromKeyboard = false) {
   const photo = memory.querySelector('.memory-photo');
@@ -178,6 +183,7 @@ function renderPin(pin) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'pin';
+  button.innerHTML = PERSON;
   button.setAttribute('aria-label', `Memory: ${firstWords(pin.quote)} — ${pin.track_name}`);
   button.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -280,6 +286,7 @@ search.addEventListener('keydown', (e) => {
 const addButton = document.getElementById('addMemory');
 const pickBar = document.getElementById('pickBar');
 const pickPin = document.querySelector('.pick-pin');
+pickPin.innerHTML = PERSON;
 const postForm = document.getElementById('postForm');
 const form = postForm.querySelector('form');
 const quote = document.getElementById('quote');
