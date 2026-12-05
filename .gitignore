@@ -1,2 +1,6 @@
 .vercel
 .env*
+
+# Kept on this machine only: not in the GitHub repo or on GitHub Pages.
+promo/
+docs/superpowers/
