@@ -1,0 +1,93 @@
+{
+  "anilao": {
+    "quote": "Saw a sea turtle on our first dive",
+    "track": "Tadhana",
+    "artist": "Up Dharma Down",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/47/eb/bc/47ebbc0e-7ad4-4ffa-c1ae-2731a36d424a/cover.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "lipa": {
+    "quote": "Kapeng barako with Lola every Sunday",
+    "track": "Kathang Isip",
+    "artist": "Ben&Ben",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/9a/b8/5e/9ab85e10-bf98-4ee7-b5b7-1bbfcc4cc3a4/190295825287.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "taal": {
+    "quote": "Walked the old houses of Taal at dusk",
+    "track": "Buwan",
+    "artist": "juan karlos",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fb/f2/1d/fbf21dfd-ee84-6c68-2598-8fd32c407aac/18UMGIM30827.rgb.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "volcano": {
+    "quote": "First time seeing the volcano up close",
+    "track": "Mundo",
+    "artist": "IV OF SPADES",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/34/a1/38/34a13831-bc49-e269-e8f6-084c0c5b2815/4895241431630_3000.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "batangas": {
+    "quote": "Goto after the night shift",
+    "track": "Sana",
+    "artist": "Up Dharma Down",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/af/66/97/af669750-1b51-f798-d61e-8da41e5712d6/cover.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "laiya": {
+    "quote": "Laiya with the whole barkada",
+    "track": "Binibini",
+    "artist": "Zack Tabudlo",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/5b/6f/1b/5b6f1bd5-d0de-b26d-e584-54517791896c/21UMGIM17512.rgb.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "batulao": {
+    "quote": "Sunrise at the summit of Batulao",
+    "track": "Leaves",
+    "artist": "Ben&Ben",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music111/v4/fa/86/14/fa861478-a05f-4b6b-cd52-47af288ca203/190295821524.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "masasa": {
+    "quote": "Swam till the sun went down",
+    "track": "Pagtingin",
+    "artist": "Ben&Ben",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/62/d0/60/62d060e8-054e-7d99-e833-ce9356289131/886447698921.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "nasugbu": {
+    "quote": "Our first trip as a family",
+    "track": "Tadhana",
+    "artist": "Up Dharma Down",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/47/eb/bc/47ebbc0e-7ad4-4ffa-c1ae-2731a36d424a/cover.jpg/100x100bb.jpg",
+    "photo": false
+  },
+  "tanauan": {
+    "quote": "Bulalo after the rain",
+    "track": "Kathang Isip",
+    "artist": "Ben&Ben",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/9a/b8/5e/9ab85e10-bf98-4ee7-b5b7-1bbfcc4cc3a4/190295825287.jpg/100x100bb.jpg",
+    "photo": true
+  },
+  "calatagan": {
+    "quote": "Fixed the boat with Tatay all afternoon",
+    "track": "Buwan",
+    "artist": "juan karlos",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fb/f2/1d/fbf21dfd-ee84-6c68-2598-8fd32c407aac/18UMGIM30827.rgb.jpg/100x100bb.jpg",
+    "photo": false
+  },
+  "rosario": {
+    "quote": "Where we got engaged",
+    "track": "Pagtingin",
+    "artist": "Ben&Ben",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/62/d0/60/62d060e8-054e-7d99-e833-ce9356289131/886447698921.jpg/100x100bb.jpg",
+    "photo": false
+  },
+  "lobo": {
+    "quote": "Quiet beach, loud cousins",
+    "track": "Leaves",
+    "artist": "Ben&Ben",
+    "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music111/v4/fa/86/14/fa861478-a05f-4b6b-cd52-47af288ca203/190295821524.jpg/100x100bb.jpg",
+    "photo": false
+  }
+}

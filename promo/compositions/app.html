@@ -1,0 +1,286 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fraunces";
+      src: url("assets/fonts/Fraunces.ttf") format("truetype");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    /* The camera: every capture and every rebuilt control lives in the app's own 1920 x 1080 space. */
+    #app-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+    }
+    .app-screen {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      opacity: 0;
+      visibility: hidden;
+    }
+    #app-map {
+      opacity: 1;
+      visibility: visible;
+    }
+    /* Typing into the real song field (form state), redrawn as the app draws it when focused. */
+    #app-field {
+      position: absolute;
+      left: 740px;
+      top: 510px;
+      width: 440px;
+      height: 46px;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #a8501f;
+      outline: 2px solid #a8501f;
+      border-radius: 12px;
+      background: #fff;
+      font: 400 16px/1.4 "Inter", sans-serif;
+      color: #1e1512;
+      opacity: 0;
+      visibility: hidden;
+    }
+    /* The "Starts at" slider and both read-outs, rebuilt so the drag plays (measured from the capture). */
+    #app-clip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+      visibility: hidden;
+    }
+    #app-row {
+      position: absolute;
+      left: 734px;
+      top: 504px;
+      width: 452px;
+      height: 28px;
+      background: #fff;
+    }
+    #app-track {
+      position: absolute;
+      left: 741px;
+      top: 513.75px;
+      width: 437.5px;
+      height: 8px;
+      box-sizing: border-box;
+      border: 1px solid #b2b2b2;
+      border-radius: 4px;
+      background: #efefef;
+    }
+    #app-fill {
+      position: absolute;
+      left: 741px;
+      top: 513.75px;
+      width: 437.5px;
+      height: 8px;
+      border-radius: 4px;
+      background: #a8501f;
+      transform-origin: 0 50%;
+    }
+    #app-thumb {
+      position: absolute;
+      left: 739.75px;
+      top: 509.75px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #a8501f;
+    }
+    .app-out {
+      position: absolute;
+      height: 22px;
+      background: #fff;
+      text-align: right;
+      font: 600 14px/22px "Inter", sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: #1e1512;
+    }
+    #app-start-out {
+      left: 1110px;
+      top: 476px;
+      width: 70px;
+    }
+    #app-len-out {
+      left: 1060px;
+      top: 544px;
+      width: 120px;
+    }
+    /* The new memory landing on its spot: the app's open pin (40 px x 1.15, Espresso ring). */
+    #app-new {
+      position: absolute;
+      left: 937px;
+      top: 517px;
+      width: 46px;
+      height: 46px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 3.5px solid #1e1512;
+      overflow: hidden;
+      background: #e8dccb;
+      box-shadow: 0 4px 10px rgba(30, 21, 18, 0.25);
+      opacity: 0;
+    }
+    #app-new img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* Cut in: the 3D flight's last frame (Lipa, 9 PM) pushes through into the app. */
+    #app-relief {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 960px 540px;
+    }
+    #app-all {
+      position: absolute;
+      inset: 0;
+      transform-origin: 960px 540px;
+    }
+    #app-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+    }
+    #app-cursor svg {
+      position: absolute;
+      left: -3.2px;
+      top: -3.2px;
+      width: 43px;
+      height: 64px;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
+    }
+  </style>
+  <div id="root" data-composition-id="app" data-width="1920" data-height="1080">
+    <div id="app-all">
+      <div id="app-stage" data-layout-allow-overflow>
+        <img id="app-map" class="app-screen" src="assets/ui/map.jpg" alt="" />
+        <img id="app-pick" class="app-screen" src="assets/ui/pick.jpg" alt="" />
+        <img id="app-form" class="app-screen" src="assets/ui/form.jpg" alt="" />
+        <img id="app-search" class="app-screen" src="assets/ui/search.jpg" alt="" />
+        <img id="app-chosen" class="app-screen" src="assets/ui/chosen.jpg" alt="" />
+        <img id="app-photo" class="app-screen" src="assets/ui/photo.jpg" alt="" />
+        <img id="app-posted" class="app-screen" src="assets/ui/posted.jpg" alt="" />
+        <div id="app-field" data-layout-ignore><span id="app-typed"></span></div>
+        <div id="app-clip">
+          <div id="app-row"></div>
+          <div id="app-track"></div>
+          <div id="app-fill"></div>
+          <div id="app-thumb"></div>
+          <!-- The app's own 14 px read-outs, shown at 1.8x (25 px): product UI, not film type. -->
+          <div id="app-start-out" class="app-out" data-layout-ignore>0:00</div>
+          <div id="app-len-out" class="app-out" data-layout-ignore>30 seconds</div>
+        </div>
+        <div id="app-new"><img src="assets/avatars/lipa.jpg" alt="" /></div>
+      </div>
+
+      <div id="app-cursor">
+        <svg viewBox="-3 -3 40 60" aria-hidden="true">
+          <path
+            d="M0 0 L0 46 L11 35 L19 53 L27 49 L19 32 L34 32 Z"
+            fill="#000"
+            stroke="#fff"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <img id="app-relief" src="assets/blender/day-end.jpg" alt="" />
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Camera states: scale about the stage's top-left, so screen = s * point + (x, y). Both centre the frame.
+    const S0 = { scale: 1, x: 0, y: 0 };
+    const S1 = { scale: 1.5, x: -480, y: -270 }; // the form
+    const S2 = { scale: 1.8, x: -768, y: -432 }; // the part sliders
+    const scr = (s, px, py) => ({ x: s.scale * px + s.x, y: s.scale * py + s.y });
+
+    const show = (id, at) => tl.set(id, { autoAlpha: 1 }, at);
+    const hide = (id, at) => tl.set(id, { autoAlpha: 0 }, at);
+    const swap = (from, to, at) => (hide(from, at), show(to, at));
+    const click = (at) =>
+      tl.fromTo("#app-cursor", { scale: 1 }, { scale: 0.82, duration: 0.06, ease: "power2.in", yoyo: true, repeat: 1 }, at);
+    const move = (to, at, dur, ease) => tl.to("#app-cursor", { x: to.x, y: to.y, duration: dur, ease }, at);
+
+    // Cut in: Lipa at 9 PM pushes through into the app, opened on Lipa.
+    tl.fromTo("#app-relief", { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.12, duration: 0.35, ease: "power2.in" }, 0);
+    tl.fromTo("#app-all", { scale: 1.06 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 0.05);
+
+    // Pin: "Add your memory", then "Use this spot" (the map is on Lipa).
+    tl.set("#app-cursor", { x: 1560, y: 1180 }, 0);
+    move({ x: 960, y: 1032 }, 0.3, 0.45, "expo.out");
+    click(0.78);
+    swap("#app-map", "#app-pick", 0.84);
+    move({ x: 1015, y: 1018 }, 0.9, 0.35, "expo.out");
+    click(1.28);
+    swap("#app-pick", "#app-form", 1.34);
+
+    // Song: push in on the form, type, choose Kathang Isip (third result).
+    tl.fromTo("#app-stage", S0, { ...S1, duration: 0.4, ease: "power2.inOut" }, 1.4);
+    move(scr(S1, 850, 533), 1.4, 0.4, "power2.inOut");
+    click(1.83);
+    show("#app-field", 1.88);
+    "ben&ben".split("").forEach((_, i) => tl.set("#app-typed", { textContent: "ben&ben".slice(0, i + 1) }, 1.93 + i * 0.05));
+    swap("#app-form", "#app-search", 2.38);
+    hide("#app-field", 2.38);
+    move(scr(S1, 900, 475), 2.45, 0.35, "expo.out");
+    click(2.83);
+    swap("#app-search", "#app-chosen", 2.9);
+    show("#app-clip", 2.9);
+
+    // Part: 1.8x on the sliders, drag "Starts at" from 0:00 to 0:12.
+    // The app clamps "Plays for" to 30 - start, so it reads 18 seconds without being touched.
+    tl.fromTo("#app-stage", S1, { ...S2, duration: 0.4, ease: "power2.inOut", immediateRender: false }, 2.95);
+    const PX = 423.4 / 25; // px per second on the 0-25 s track
+    const x0 = 747.75;
+    move(scr(S2, x0, 517.75), 2.95, 0.4, "power2.inOut");
+    tl.to("#app-cursor", { scale: 0.9, duration: 0.06, ease: "power2.out" }, 3.38);
+    const DRAG = 3.45, LEN = 0.8, EASE = gsap.parseEase("power2.inOut");
+    tl.fromTo("#app-thumb", { x: 0 }, { x: 12 * PX, duration: LEN, ease: "power2.inOut" }, DRAG);
+    tl.fromTo("#app-fill", { scaleX: 6.75 / 437.5 }, { scaleX: (6.75 + 12 * PX) / 437.5, duration: LEN, ease: "power2.inOut" }, DRAG);
+    move(scr(S2, x0 + 12 * PX, 517.75), DRAG, LEN, "power2.inOut");
+    for (let k = 1; k <= 12; k++) {
+      // the moment the eased drag crosses k seconds
+      let lo = 0, hi = 1;
+      for (let n = 0; n < 30; n++) (EASE((lo + hi) / 2) < k / 12 ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2));
+      const at = DRAG + lo * LEN;
+      tl.set("#app-start-out", { textContent: "0:" + String(k).padStart(2, "0") }, at);
+      tl.set("#app-len-out", { textContent: 30 - k + " seconds" }, at);
+    }
+    tl.to("#app-cursor", { scale: 1, duration: 0.1, ease: "power2.out" }, DRAG + LEN + 0.05);
+
+    // Post: pull back to the whole form (photo attached), press Post, the memory lands on Lipa.
+    tl.fromTo("#app-stage", S2, { ...S0, duration: 0.4, ease: "power2.inOut", immediateRender: false }, 4.4);
+    swap("#app-chosen", "#app-photo", 4.6);
+    hide("#app-clip", 4.6);
+    move({ x: 960, y: 966 }, 4.45, 0.55, "power2.inOut");
+    click(5.03);
+    swap("#app-photo", "#app-posted", 5.1);
+    tl.fromTo("#app-stage", { scale: 1.03, x: -28.8, y: -16.2 }, { ...S0, duration: 0.5, ease: "expo.out", immediateRender: false }, 5.1);
+    tl.fromTo("#app-new", { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(1.6)" }, 5.1);
+    move({ x: 1500, y: 1220 }, 5.25, 0.45, "power3.in");
+
+    // Cut back out: the app pulls away and the night province (already playing beneath) takes over.
+    tl.to("#app-all", { scale: 0.9, opacity: 0, duration: 0.3, ease: "power2.in" }, 6.7);
+
+    window.__timelines["app"] = tl;
+  </script>
+</template>

@@ -1,0 +1,130 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fraunces";
+      src: url("assets/fonts/Fraunces.ttf") format("truetype");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0b1834;
+    }
+    #night-shot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      object-fit: cover;
+    }
+    #night-title {
+      position: absolute;
+      left: 120px;
+      top: 64px;
+      margin: 0;
+      font: 600 84px/1.08 "Fraunces", serif;
+      letter-spacing: -0.015em;
+      color: #f5ede3;
+    }
+    .night-w {
+      display: inline-block;
+    }
+    /* Tracked to the Lipa pin's coin. A Crema flood grows from it; its photo stays on top, to the end card. */
+    #night-lipa {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+    }
+    #night-flood {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      background: #f5ede3;
+      clip-path: circle(0px at 960px 540px);
+    }
+    #night-av {
+      position: absolute;
+      left: -52px;
+      top: -52px;
+      width: 104px;
+      height: 104px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 7.6px solid #a8501f;
+      overflow: hidden;
+      background: #e8dccb;
+      box-shadow: 0 6px 16px rgba(30, 21, 18, 0.25);
+      opacity: 0;
+    }
+    #night-av img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+  <div id="root" data-composition-id="night" data-width="1920" data-height="1080">
+    <video
+      id="night-shot"
+      class="clip"
+      data-start="0"
+      data-duration="4"
+      data-track-index="0"
+      src="assets/blender/night.mp4"
+      muted
+      playsinline
+    ></video>
+
+    <h1 id="night-title">
+      <span class="night-w">Every</span> <span class="night-w">hour</span> <span class="night-w">in</span>
+      <span class="night-w">Batangas,</span><br /><span class="night-w">someone</span> <span class="night-w">leaves</span>
+      <span class="night-w">a</span> <span class="night-w">song.</span>
+    </h1>
+
+    <div id="night-flood"></div>
+    <div id="night-lipa" data-layout-allow-overflow>
+      <div id="night-av"><img src="assets/avatars/lipa.jpg" alt="" /></div>
+    </div>
+  </div>
+  <script>
+    /* track:begin */
+const TRACK = {
+  lipa: [[0,1206.0,531.1,0.0],[2,1206.0,531.1,0.0],[4,1206.0,531.0,0.0],[6,1206.1,531.0,0.0],[8,1206.1,531.0,0.0],[10,1206.2,530.9,0.0],[12,1206.3,530.8,0.0],[14,1208.6,527.2,3.9],[16,1213.9,518.7,13.0],[18,1220.0,508.9,23.6],[20,1224.5,501.7,31.2],[22,1225.2,500.7,32.1],[24,1224.4,502.2,30.4],[26,1223.6,503.7,28.6],[28,1223.7,503.8,28.3],[30,1223.9,503.6,28.3],[32,1224.2,503.3,28.3],[34,1224.5,503.1,28.4],[36,1224.8,502.9,28.4],[38,1225.0,502.6,28.4],[40,1225.4,502.4,28.5],[42,1225.7,502.1,28.5],[44,1226.0,501.9,28.5],[46,1226.3,501.6,28.6],[48,1226.7,501.3,28.6],[50,1227.0,501.0,28.6],[52,1227.3,500.8,28.7],[54,1227.7,500.5,28.7],[56,1228.0,500.2,28.8],[58,1228.4,499.9,28.8],[60,1228.7,499.6,28.8],[62,1229.1,499.3,28.9],[64,1229.5,499.0,28.9],[66,1229.8,498.7,29.0],[68,1230.2,498.4,29.0],[70,1230.5,498.1,29.0],[72,1230.9,497.9,29.1],[74,1231.2,497.6,29.1],[76,1231.6,497.3,29.1],[78,1231.9,497.0,29.2],[80,1232.2,496.8,29.2],[82,1232.5,496.5,29.2],[84,1232.8,496.2,29.3],[86,1233.1,496.0,29.3],[88,1233.4,495.8,29.3],[90,1233.7,495.5,29.4],[92,1234.0,495.3,29.4],[94,1234.2,495.1,29.4],[96,1234.5,494.9,29.5],[98,1234.7,494.7,29.5],[100,1234.9,494.6,29.5],[102,1235.1,494.4,29.5],[104,1235.3,494.3,29.5],[106,1235.4,494.1,29.6],[108,1235.6,494.0,29.6],[110,1235.7,493.9,29.6],[112,1235.8,493.8,29.6],[114,1235.8,493.8,29.6],[116,1235.9,493.8,29.6],[118,1235.9,493.7,29.6],[119,1235.9,493.7,29.6]],
+};
+/* track:end */
+
+    const tl = gsap.timeline({ paused: true });
+    const at = (frame) => frame / 30;
+    const lipa = TRACK.lipa;
+    const end = lipa[lipa.length - 1];
+
+    // Blender: the four day pins stand lit; Lipa's (just posted) rises at frame 12; the other eight at 34 + 5i.
+    // The line comes back: its first half at once, then "someone leaves a song." as the province lights up.
+    gsap.utils.toArray("#night-title .night-w").forEach((w, i) => {
+      const t = i < 4 ? 0.15 + i * 0.04 : 1.2 + (i - 4) * 0.1;
+      tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: i < 4 ? 0.13 : 0.2, ease: "power2.out" }, t);
+    });
+
+    // The Lipa coin at the shot's last frame (r / 52: the avatar is 104 px); the flood opens from it and its photo
+    // lands on top of the Crema.
+    tl.set("#night-lipa", { x: end[1], y: end[2], scale: end[3] / 52 }, 0);
+    const FLOOD = 3.45;
+    tl.set("#night-av", { opacity: 1 }, FLOOD);
+    tl.fromTo(
+      "#night-flood",
+      { clipPath: `circle(${end[3]}px at ${end[1]}px ${end[2]}px)` },
+      { clipPath: `circle(2300px at ${end[1]}px ${end[2]}px)`, duration: 0.5, ease: "power2.in", immediateRender: false },
+      FLOOD,
+    );
+    // The title leaves under the flood.
+    tl.to("#night-title", { opacity: 0, duration: 0.2, ease: "power2.in" }, FLOOD + 0.15);
+
+    window.__timelines["night"] = tl;
+  </script>
+</template>
