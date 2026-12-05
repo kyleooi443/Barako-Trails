@@ -21,6 +21,16 @@ create table if not exists public.pins (
 
 create index if not exists pins_user_created on public.pins (user_id, created_at);
 
+-- Which part of the 30-second preview plays: start second and length. Added
+-- after launch, so "add column if not exists" keeps reruns safe; old pins play
+-- the whole preview.
+alter table public.pins add column if not exists clip_start smallint not null default 0
+  check (clip_start between 0 and 25);
+alter table public.pins add column if not exists clip_length smallint not null default 30
+  check (clip_length between 5 and 30);
+alter table public.pins drop constraint if exists pins_clip_fits;
+alter table public.pins add constraint pins_clip_fits check (clip_start + clip_length <= 30);
+
 -- The server, not the browser, decides who posted and when, so the hourly cap
 -- can't be dodged with a forged timestamp.
 create or replace function public.pins_before_insert() returns trigger

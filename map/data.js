@@ -64,7 +64,7 @@ export async function shrinkPhoto(file) {
 
 /* Signs this browser in anonymously on its first post. Throws an Error whose
    kind is 'photo' (the browser can't read it), 'rate-limit' (the hourly cap) or 'failed'. */
-export async function postPin({ lng, lat, quote, name, song, photo }) {
+export async function postPin({ lng, lat, quote, name, song, clip, photo }) {
   const photos = sb.storage.from('pin-photos');
   let photoPath = null;
   let jpeg = null;
@@ -99,7 +99,9 @@ export async function postPin({ lng, lat, quote, name, song, photo }) {
       track_name: song.trackName,
       artist_name: song.artistName,
       preview_url: song.previewUrl,
-      artwork_url: song.artworkUrl
+      artwork_url: song.artworkUrl,
+      clip_start: clip.start,
+      clip_length: clip.length
     }).select().single();
     if (error) throw error;
     return data;

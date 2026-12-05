@@ -56,7 +56,7 @@ function silentWav(seconds = 1, rate = 8000) {
   b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
   return b;
 }
-const WAV = silentWav();
+const WAV = silentWav(30); // as long as an iTunes preview, so clips can seek inside it
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const TOKEN = `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ sub: 'user-1', role: 'authenticated', is_anonymous: true, exp: 4102444800 })}.sig`;
@@ -80,7 +80,11 @@ async function mapPage({
     window.__plays = [];
     for (const act of ['play', 'pause']) {
       const orig = HTMLMediaElement.prototype[act];
-      HTMLMediaElement.prototype[act] = function (...args) { window.__plays.push({ act, src: this.src }); return orig.apply(this, args); };
+      HTMLMediaElement.prototype[act] = function (...args) {
+        window.__player = this;
+        window.__plays.push({ act, src: this.src });
+        return orig.apply(this, args);
+      };
     }
   });
   await page.route(STYLE_URL, (r) => (fail.tiles ? r.abort() : r.fulfill({ json: STYLE })));
@@ -121,13 +125,21 @@ async function mapPage({
       return r.fulfill({ json: { Key: 'pin-photos/x', Id: 'x' } });
     }
     if (req.method() === 'DELETE') return fail.remove ? r.fulfill({ status: 400, json: { statusCode: '400', error: 'boom', message: 'boom' } }) : r.fulfill({ json: [] });
+    if (/dead/.test(req.url())) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ contentType: 'image/png', body: PNG });
   });
   if (fail.lib) await page.route('https://cdn.jsdelivr.net/npm/@supabase/**', (r) => r.abort());
   await page.route('https://itunes.apple.com/search*', (r) => (fail.songs ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { resultCount: SONGS.length, results: SONGS } })));
   await page.route('https://photon.komoot.io/api/*', (r) => (fail.places ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { type: 'FeatureCollection', features: PLACES } })));
-  await page.route('https://audio-ssl.itunes.apple.com/**', (r) => (fail.audio || /dead/.test(r.request().url())
-    ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ contentType: 'audio/wav', body: WAV })));
+  await page.route('https://audio-ssl.itunes.apple.com/**', (r) => {
+    if (fail.audio || /dead/.test(r.request().url())) return r.fulfill({ status: 404, body: '' });
+    /* Byte ranges, as Apple's CDN serves them: without them the browser can't seek into a clip. */
+    const range = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || '');
+    if (!range) return r.fulfill({ contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes' }, body: WAV });
+    const from = Number(range[1]);
+    const to = range[2] ? Number(range[2]) : WAV.length - 1;
+    return r.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${WAV.length}` }, body: WAV.subarray(from, to + 1) });
+  });
   await page.route('https://*.mzstatic.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
 
   await page.goto(MAP_URL + hash, { waitUntil: 'load' });
@@ -270,20 +282,29 @@ Object.assign(tasks, {
       assert.strictEqual(q.get('limit'), '1000');
     }));
 
-    results.push(await check('memories and the spot picker show a person, not a teardrop', async () => {
-      const shapes = await page.evaluate(() => ['button.pin', '.pick-pin'].map((sel) => {
-        const el = document.querySelector(sel);
-        return [sel, getComputedStyle(el, '::before').content, Boolean(el.querySelector('svg .pin-head') && el.querySelector('svg .pin-body'))];
-      }));
-      for (const [sel, before, person] of shapes) {
-        assert.strictEqual(before, 'none', `${sel} still draws a teardrop`);
-        assert.ok(person, `${sel} has no person figure`);
-      }
+    results.push(await check('memory avatars show the photo, or a person when there is none', async () => {
+      const avatar = (text) => pinButton(page, text).evaluate((el) => {
+        const a = el.querySelector('.pin-avatar');
+        const cs = getComputedStyle(a);
+        return { round: cs.borderRadius === '50%' && a.offsetWidth === a.offsetHeight, img: a.querySelector('img')?.getAttribute('src') || null, person: Boolean(a.querySelector('svg')) };
+      });
+      const withPhoto = await avatar('The water at Anilao');
+      assert.ok(withPhoto.round, 'photo avatar is not round');
+      assert.strictEqual(withPhoto.img, `${SUPA}/storage/v1/object/public/pin-photos/user-x/a.jpg`);
+      const without = await avatar('Lomi at midnight');
+      assert.ok(without.round, 'person avatar is not round');
+      assert.strictEqual(without.img, null);
+      assert.ok(without.person, 'no person silhouette');
+    }));
+
+    results.push(await check('the spot picker is a pinpoint', async () => {
+      const pick = await page.locator('.pick-pin').evaluate((el) => ({ svg: Boolean(el.querySelector('svg')), before: getComputedStyle(el, '::before').content }));
+      assert.ok(!pick.svg && pick.before !== 'none', JSON.stringify(pick));
     }));
 
     results.push(await check('pins pass 3:1 against white', async () => {
-      const ratio = await page.locator('button.pin .pin-body').first().evaluate((el) => {
-        const [r, g, b] = getComputedStyle(el).fill.match(/\d+/g).map(Number);
+      const ratio = await page.locator('button.pin .pin-avatar').first().evaluate((el) => {
+        const [r, g, b] = getComputedStyle(el).borderTopColor.match(/\d+/g).map(Number);
         const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
         return 1.05 / (0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) + 0.05);
       });
@@ -299,6 +320,26 @@ Object.assign(tasks, {
       assert.ok(await page.locator('#memory').isVisible(), 'memory closed');
     }));
     await m.browser.close();
+
+    const clipped = pin({ quote: 'The chorus hit as we reached Taal', clip_start: 12, clip_length: 8 });
+    const lost = pin({ quote: 'A photo that went missing', photo_path: 'user-x/dead.jpg' });
+    const c = await mapPage({ pins: [clipped, lost] });
+    results.push(await check('a photo that will not load falls back to the person', async () => {
+      const button = pinButton(c.page, 'A photo that went missing');
+      await button.locator('img').waitFor({ state: 'detached', timeout: 5000 });
+      assert.ok(await button.locator('.pin-avatar svg').count(), 'no person after the photo failed');
+    }));
+    results.push(await check('a memory plays only its chosen part', async () => {
+      await pinButton(c.page, 'The chorus hit as we').click();
+      await c.page.waitForFunction(() => window.__player && !window.__player.paused && window.__player.currentTime > 0, null, { timeout: 5000 });
+      const at = await c.page.evaluate(() => window.__player.currentTime);
+      assert.ok(at >= 12 && at < 14, `started at ${at}`);
+      await c.page.evaluate(() => { window.__player.currentTime = 19.7; });
+      await c.page.waitForFunction(() => window.__player.paused, null, { timeout: 3000 });
+      const stop = await c.page.evaluate(() => window.__player.currentTime);
+      assert.ok(stop < 20.6, `ran on to ${stop}`);
+    }));
+    await c.browser.close();
 
     const noLib = await mapPage({ fail: { lib: true } });
     results.push(await check('blocked Supabase script still shows the map', async () => {
@@ -509,6 +550,26 @@ Object.assign(tasks, {
       assert.ok(await submit.isDisabled(), 'enabled with a blank quote');
     }));
 
+    results.push(await check('the part sliders stay inside 30 seconds', async () => {
+      const start = page.getByLabel(/starts at/i);
+      const length = page.getByLabel(/plays for/i);
+      assert.strictEqual(await start.inputValue(), '0');
+      assert.strictEqual(await length.inputValue(), '30');
+      await start.focus();
+      await page.keyboard.press('End');
+      assert.strictEqual(await start.inputValue(), '25');
+      assert.strictEqual(await length.inputValue(), '5');
+      const text = await page.locator('#postForm').textContent();
+      assert.ok(text.includes('0:25') && text.includes('5 seconds'), text);
+    }));
+
+    results.push(await check('play this part starts at the chosen start', async () => {
+      await page.getByRole('button', { name: 'Play this part' }).click();
+      await page.waitForFunction(() => window.__player && !window.__player.paused && window.__player.currentTime > 0, null, { timeout: 5000 });
+      const at = await page.evaluate(() => window.__player.currentTime);
+      assert.ok(at >= 25 && at < 27, `started at ${at}`);
+    }));
+
     results.push(await check('quote counts to 280', async () => {
       await page.fill('#quote', 'abcdefghij');
       assert.ok((await page.locator('#postForm').textContent()).includes('10/280'));
@@ -578,10 +639,19 @@ async function exifJpeg(page) {
   return Buffer.from(bytes);
 }
 
-async function fillAndPost(page, { name = '', file } = {}) {
+async function fillAndPost(page, { name = '', file, clip } = {}) {
   await openForm(page);
   await page.fill('#quote', 'Sunrise on Mt. Batulao with the whole barkada');
   await chooseSong(page);
+  if (clip) {
+    const [start, length] = clip;
+    await page.focus('#clipStart');
+    await page.keyboard.press('Home');
+    for (let i = 0; i < start; i++) await page.keyboard.press('ArrowRight');
+    await page.focus('#clipLength');
+    await page.keyboard.press('Home');
+    for (let i = 5; i < length; i++) await page.keyboard.press('ArrowRight');
+  }
   if (name) await page.fill('#name', name);
   if (file) await page.setInputFiles('#photo', { name: 'big.jpg', mimeType: 'image/jpeg', buffer: file });
   await page.locator('#postForm button[type="submit"]').click();
@@ -602,6 +672,7 @@ Object.assign(tasks, {
       assert.strictEqual(await page.locator('dialog#postForm[open]').count(), 0);
       const text = await page.locator('#memory').textContent();
       assert.ok(text.includes('Sunrise on Mt. Batulao') && text.includes('Ana'), text);
+      assert.deepStrictEqual([db.posts[0].clip_start, db.posts[0].clip_length], [0, 30]);
     }));
 
     results.push(await check('focus lands on the new memory after posting', async () => {
@@ -634,6 +705,12 @@ Object.assign(tasks, {
       await pinButton(page, 'Bulalo in Tagaytay').click();
       await page.waitForTimeout(300);
       assert.ok(await page.getByRole('button', { name: 'Delete memory' }).isHidden());
+    }));
+
+    results.push(await check('posting saves the chosen part of the song', async () => {
+      await fillAndPost(page, { clip: [10, 8] });
+      await page.waitForFunction(() => document.querySelectorAll('button.pin').length === 2);
+      assert.deepStrictEqual([db.posts.at(-1).clip_start, db.posts.at(-1).clip_length], [10, 8]);
     }));
     await m.browser.close();
 

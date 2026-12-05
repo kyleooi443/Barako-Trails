@@ -94,10 +94,20 @@ function setPlaying(on) {
   playButton.setAttribute('aria-label', on ? 'Pause song' : 'Play song');
 }
 
-function play(url) {
+/* The part of the preview that plays: a memory's chosen clip, or all of it. */
+let part = { start: 0, end: Infinity };
+const partOf = (pin) => ({ start: pin.clip_start ?? 0, end: (pin.clip_start ?? 0) + (pin.clip_length ?? 30) });
+
+function play(url, newPart) {
   if (url) player.src = url;
+  if (newPart) part = newPart;
+  if (url || newPart || player.ended || player.currentTime >= part.end) player.currentTime = part.start;
   player.play().catch(() => setPlaying(false));
 }
+
+player.addEventListener('timeupdate', () => {
+  if (player.currentTime >= part.end) player.pause();
+});
 
 player.addEventListener('play', () => setPlaying(true));
 player.addEventListener('pause', () => setPlaying(false));
@@ -112,11 +122,9 @@ let openPin = null;
 let opener = null;
 const deleteButton = memory.querySelector('.memory-delete');
 const markers = new Map();
-/* A person standing on the spot: feet at the bottom edge, where the marker anchors. */
-const PERSON = '<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true" focusable="false">'
-  + '<ellipse class="pin-ground" cx="22" cy="42" rx="7" ry="1.8"/>'
-  + '<circle class="pin-head" cx="22" cy="9.5" r="6"/>'
-  + '<path class="pin-body" d="M13 26a9 9 0 0 1 18 0v4a2 2 0 0 1-2 2h-2v7a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-7h-2a2 2 0 0 1-2-2z"/></svg>';
+/* Default avatar: head and shoulders, cut off by the round frame. */
+const PERSON = '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">'
+  + '<circle cx="20" cy="15" r="7.5"/><path d="M4 40c0-9.4 7.2-15.5 16-15.5S36 30.6 36 40z"/></svg>';
 
 function openMemory(pin, button, fromKeyboard = false) {
   const photo = memory.querySelector('.memory-photo');
@@ -143,7 +151,7 @@ function openMemory(pin, button, fromKeyboard = false) {
   opener = button;
   memory.hidden = false;
   if (fromKeyboard) memory.querySelector('.memory-close').focus({ preventScroll: true });
-  play(pin.preview_url);
+  play(pin.preview_url, partOf(pin));
 }
 
 function closeMemory() {
@@ -183,13 +191,26 @@ function renderPin(pin) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'pin';
-  button.innerHTML = PERSON;
+  const avatar = document.createElement('span');
+  avatar.className = 'pin-avatar';
+  avatar.innerHTML = PERSON;
+  if (pin.photo_path) {
+    /* shortcut: markers load the full post photo (up to 1600px); past ~100 photo
+       pins, upload a small thumbnail beside each photo and show that here. */
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = photoUrl(pin.photo_path);
+    img.addEventListener('error', () => img.remove()); // the person shows through
+    avatar.append(img);
+  }
+  button.append(avatar);
   button.setAttribute('aria-label', `Memory: ${firstWords(pin.quote)} — ${pin.track_name}`);
   button.addEventListener('click', (e) => {
     e.stopPropagation();
     openMemory(pin, button, e.detail === 0); // detail 0: Enter or Space, not a pointer
   });
-  markers.set(pin.id, new maplibregl.Marker({ element: button, anchor: 'bottom' }).setLngLat([pin.lng, pin.lat]).addTo(map));
+  markers.set(pin.id, new maplibregl.Marker({ element: button, anchor: 'center' }).setLngLat([pin.lng, pin.lat]).addTo(map));
   return button;
 }
 
@@ -286,7 +307,6 @@ search.addEventListener('keydown', (e) => {
 const addButton = document.getElementById('addMemory');
 const pickBar = document.getElementById('pickBar');
 const pickPin = document.querySelector('.pick-pin');
-pickPin.innerHTML = PERSON;
 const postForm = document.getElementById('postForm');
 const form = postForm.querySelector('form');
 const quote = document.getElementById('quote');
@@ -300,6 +320,34 @@ const submit = form.querySelector('.post-submit');
 const postError = form.querySelector('.post-error');
 const nameInput = document.getElementById('name');
 const chosen = { lng: 0, lat: 0, song: null };
+const clipBox = form.querySelector('.song-clip');
+const clipStart = document.getElementById('clipStart');
+const clipLength = document.getElementById('clipLength');
+const clipPart = () => ({ start: Number(clipStart.value), end: Number(clipStart.value) + Number(clipLength.value) });
+
+/* Start and length share the 30-second preview, so the length gives way as the start moves on. */
+function updateClip() {
+  clipLength.max = String(30 - Number(clipStart.value)); // the browser clamps the value to fit
+  const start = `0:${clipStart.value.padStart(2, '0')}`;
+  const length = `${clipLength.value} seconds`;
+  document.getElementById('clipStartOut').value = start;
+  document.getElementById('clipLengthOut').value = length;
+  clipStart.setAttribute('aria-valuetext', start);
+  clipLength.setAttribute('aria-valuetext', length);
+}
+
+function resetClip() {
+  clipStart.value = '0';
+  updateClip();
+  clipLength.value = '30';
+  updateClip();
+}
+
+for (const range of [clipStart, clipLength]) {
+  range.addEventListener('input', updateClip);
+  range.addEventListener('change', () => { if (!player.paused) play(chosen.song.previewUrl, clipPart()); });
+}
+form.querySelector('.clip-play').addEventListener('click', () => play(chosen.song.previewUrl, clipPart()));
 
 function setPicking(on) {
   pickBar.hidden = !on;
@@ -338,7 +386,7 @@ function showSongs(list, message = '') {
     preview.className = 'song-preview';
     preview.setAttribute('aria-label', `Preview ${song.trackName}`);
     preview.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
-    preview.addEventListener('click', () => play(song.previewUrl));
+    preview.addEventListener('click', () => play(song.previewUrl, { start: 0, end: Infinity }));
     li.append(choose, preview);
     return li;
   });
@@ -359,13 +407,17 @@ function chooseSong(song) {
   songChosen.querySelector('.song-text span').textContent = song.artistName;
   songChosen.hidden = false;
   songSearch.hidden = true;
+  resetClip();
+  clipBox.hidden = false;
   showSongs([]);
   updateSubmit();
 }
 
 songChosen.querySelector('.song-change').addEventListener('click', () => {
   chosen.song = null;
+  player.pause();
   songChosen.hidden = true;
+  clipBox.hidden = true;
   songSearch.hidden = false;
   songSearch.focus();
   updateSubmit();
@@ -403,6 +455,8 @@ function resetForm() {
   form.reset();
   chosen.song = null;
   songChosen.hidden = true;
+  clipBox.hidden = true;
+  resetClip();
   songSearch.hidden = false;
   showSongs([]);
   count.textContent = '0/280';
@@ -424,6 +478,7 @@ form.addEventListener('submit', async (e) => {
       quote: quote.value,
       name: nameInput.value,
       song: chosen.song,
+      clip: { start: Number(clipStart.value), length: Number(clipLength.value) },
       photo: photo.files[0]
     });
     postForm.close();

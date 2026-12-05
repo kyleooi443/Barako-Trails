@@ -136,6 +136,17 @@ async function upload(user, name, type, bytes) {
     assert.match(sixth.body.message, /rate_limit/);
   }));
 
+  results.push(await check('the song part must fit inside the preview', async () => {
+    assert.deepStrictEqual([first.clip_start, first.clip_length], [0, 30], 'old-style post did not default to the whole preview');
+    for (const clip of [{ clip_start: 20, clip_length: 20 }, { clip_start: 26, clip_length: 4 }, { clip_start: 0, clip_length: 4 }]) {
+      const res = await rest('POST', '', { token: B.token, body: pinBody(clip) });
+      assert.strictEqual(res.status, 400, `${JSON.stringify(clip)} → ${res.status}`);
+    }
+    const ok = await rest('POST', '', { token: B.token, body: pinBody({ clip_start: 10, clip_length: 8 }) });
+    assert.strictEqual(ok.status, 201, JSON.stringify(ok.body));
+    assert.deepStrictEqual([ok.body[0].clip_start, ok.body[0].clip_length], [10, 8]);
+  }));
+
   results.push(await check('you cannot delete someone else\'s pin', async () => {
     const res = await rest('DELETE', `?id=eq.${first.id}`, { token: B.token });
     assert.deepStrictEqual(res.body, []);
@@ -143,6 +154,7 @@ async function upload(user, name, type, bytes) {
   }));
 
   await rest('DELETE', `?user_id=eq.${A.id}`, { token: A.token });
+  await rest('DELETE', `?user_id=eq.${B.id}`, { token: B.token });
 
   const passed = results.filter(Boolean).length;
   console.log(`\n${passed}/${results.length} map-live checks passed`);

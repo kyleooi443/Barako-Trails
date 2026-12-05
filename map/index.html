@@ -86,6 +86,14 @@
         <span class="song-text"><strong></strong><span></span></span>
         <button class="song-change" type="button">Change</button>
       </div>
+      <fieldset class="song-clip" hidden>
+        <legend class="visually-hidden">Part of the song to play</legend>
+        <label class="clip-label" for="clipStart">Starts at <output id="clipStartOut" for="clipStart">0:00</output></label>
+        <input id="clipStart" class="clip-range" type="range" min="0" max="25" step="1" value="0">
+        <label class="clip-label" for="clipLength">Plays for <output id="clipLengthOut" for="clipLength">30 seconds</output></label>
+        <input id="clipLength" class="clip-range" type="range" min="5" max="30" step="1" value="30">
+        <button class="btn btn--quiet clip-play" type="button">Play this part</button>
+      </fieldset>
       <input id="songSearch" class="post-field" type="search" placeholder="Search for a song" autocomplete="off" enterkeyhint="search">
       <ul id="songResults" class="song-results" aria-label="Songs"></ul>
 

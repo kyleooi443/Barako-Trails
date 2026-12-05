@@ -1,0 +1,6 @@
+# Not part of the site: keep them off Vercel.
+.superpowers
+docs
+tests
+README.md
+.env*

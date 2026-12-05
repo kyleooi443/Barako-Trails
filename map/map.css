@@ -228,9 +228,10 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* ---- Pins: an Ember person standing on the spot, feet on the point ---- */
+/* ---- Pins: a round avatar centred on the spot: the photo, or a person ---- */
 .pin {
-  position: relative;
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -239,29 +240,37 @@ input[type="search"]::-webkit-search-cancel-button {
   cursor: pointer;
 }
 
-.pin svg,
-.pick-pin svg {
+.pin-avatar {
+  position: relative;
   display: block;
-  overflow: visible;
-}
-
-.pin-head,
-.pin-body {
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
   /* Ember, not Ember-dark: 5.6:1 on the white map (Ember-dark was 2.99:1). */
-  fill: var(--ember);
-  stroke: #FFFFFF;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  paint-order: stroke;
+  border: 3px solid var(--ember);
+  border-radius: 50%;
+  background: var(--oat);
+  box-shadow: 0 2px 6px rgba(30, 21, 18, 0.3);
 }
 
-.pin-ground {
-  fill: rgba(30, 21, 18, 0.3);
+.pin-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #FFFFFF;
 }
 
-.pin.is-open .pin-head,
-.pin.is-open .pin-body {
-  fill: var(--espresso);
+.pin-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pin.is-open .pin-avatar {
+  border-color: var(--espresso);
+  scale: 1.15;
 }
 
 /* ---- Memory panel: bottom sheet on phones, side panel on desktop ---- */
@@ -451,7 +460,7 @@ input[type="search"]::-webkit-search-cancel-button {
   from { transform: translateY(100%); }
 }
 
-/* ---- Pick mode: a fixed centre person, feet on the map's centre ---- */
+/* ---- Pick mode: a fixed centre pin, tip on the map's centre ---- */
 .pick-pin {
   position: fixed;
   top: 50%;
@@ -461,6 +470,33 @@ input[type="search"]::-webkit-search-cancel-button {
   height: 44px;
   margin: -44px 0 0 -22px;
   pointer-events: none;
+}
+
+.pick-pin::before,
+.pick-pin::after {
+  position: absolute;
+  content: "";
+}
+
+.pick-pin::before {
+  top: 10px;
+  left: 8px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50% 50% 50% 0;
+  background: var(--ember);
+  box-shadow: 0 4px 10px rgba(30, 21, 18, 0.35);
+  transform: rotate(-45deg);
+}
+
+.pick-pin::after {
+  top: 20px;
+  left: 18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFFFFF;
 }
 
 .pick-pin[hidden] {
@@ -650,6 +686,43 @@ textarea.post-field {
 
 .song-chosen[hidden] {
   display: none;
+}
+
+/* ---- Song part: start and length sliders inside the 30-second preview ---- */
+.song-clip {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.song-clip[hidden] {
+  display: none;
+}
+
+.clip-label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font: 400 var(--fs-footnote) / 1.3 var(--font-text);
+}
+
+.clip-label output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.clip-range {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ember);
+  cursor: pointer;
+}
+
+.clip-play {
+  justify-self: start;
 }
 
 .song-choose img,
