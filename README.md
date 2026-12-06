@@ -17,7 +17,7 @@
 | **Project title** | Barako Trails |
 | **Built with** | HTML5, CSS3 and vanilla JavaScript: no frameworks, build step or package manager. The memory map keeps its pins in a free Supabase project. |
 
-## Features
+<h2 align="center">Features</h2>
 
 - A scrolling guide to Batangas: destinations, experiences, culture and heritage, food, and a gallery
 - A trip planner: choose a landscape, a number of days and a pace for a day-by-day route you can share
@@ -26,14 +26,14 @@
 - Works on phones from 320 px wide up to desktops, with keyboard support, 44 px touch targets and Reduce Motion
 - Photographs of real places from Wikimedia Commons, each one credited on the site
 
-## Photography
+<h2 align="center">Photography</h2>
 
 All photographs are stored locally in `assets/images/`. Sources, authors, and licenses are listed in the in-page **Photo credits** dialog (footer > *Full credits*) and link back to the original Wikimedia Commons files.
 
 <details>
 <summary><b>For developers</b></summary>
 
-### Structure
+<h3 align="center">Structure</h3>
 
 ```
 index.html              Page structure, sections, dialogs, inline SVG icons
@@ -55,7 +55,7 @@ docs/readme/            Images used in this README
 
 </details>
 
-## Team (Group 7)
+<h2 align="center">Team (Group 7)</h2>
 
 Semestral project for CC 100, Introduction to Computing.
 
@@ -63,10 +63,10 @@ Semestral project for CC 100, Introduction to Computing.
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/readme/team/dela-cruz.jpg" width="140" height="140" alt="Lui B. Dela Cruz"><br><b>Dela Cruz, Lui B.</b></td>
-    <td align="center" width="25%"><img src="docs/readme/team/ortega.jpg" width="140" height="140" alt="Bernardo A. Ortega"><br><b>Ortega, Bernardo A.</b></td>
-    <td align="center" width="25%"><img src="docs/readme/team/rafols.jpg" width="140" height="140" alt="Eddjamarcus R. Rafols"><br><b>Rafols, Eddjamarcus R.</b></td>
-    <td align="center" width="25%"><img src="docs/readme/team/masilang.jpg" width="140" height="140" alt="Kyle Andrew B. Masilang"><br><b>Masilang, Kyle Andrew B.</b></td>
+    <td align="center" width="25%"><img src="docs/readme/team/dela-cruz.jpg" width="140" height="140" alt="Lui B. Dela Cruz"><br><b>Dela Cruz,<br>Lui B.</b><br>&nbsp;</td>
+    <td align="center" width="25%"><img src="docs/readme/team/ortega.jpg" width="140" height="140" alt="Bernardo A. Ortega"><br><b>Ortega,<br>Bernardo A.</b><br>&nbsp;</td>
+    <td align="center" width="25%"><img src="docs/readme/team/rafols.jpg" width="140" height="140" alt="Eddjamarcus R. Rafols"><br><b>Rafols,<br>Eddjamarcus R.</b><br>&nbsp;</td>
+    <td align="center" width="25%"><img src="docs/readme/team/masilang.jpg" width="140" height="140" alt="Kyle Andrew B. Masilang"><br><b>Masilang,<br>Kyle Andrew B.</b><br>&nbsp;</td>
   </tr>
 </table>
 
