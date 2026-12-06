@@ -57,7 +57,7 @@ docs/readme/            Images used in this README
 
 <h2 align="center">Team (Group 7)</h2>
 
-<align ="center">Semestral project for CC 100, Introduction to Computing.
+<p align="center">Semestral project for CC 100, Introduction to Computing.</p>
 
 <div align="center">
 
