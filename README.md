@@ -59,11 +59,15 @@ docs/readme/            Images used in this README
 
 Semestral project for CC 100, Introduction to Computing.
 
+<div align="center">
+
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/readme/team/dela-cruz.jpg" width="140" alt="Lui B. Dela Cruz"><br><b>Dela Cruz, Lui B.</b></td>
-    <td align="center" width="25%"><img src="docs/readme/team/ortega.jpg" width="140" alt="Bernardo A. Ortega"><br><b>Ortega, Bernardo A.</b></td>
-    <td align="center" width="25%"><img src="docs/readme/team/rafols.jpg" width="140" alt="Eddjamarcus R. Rafols"><br><b>Rafols, Eddjamarcus R.</b></td>
-    <td align="center" width="25%"><img src="docs/readme/team/masilang.jpg" width="140" alt="Kyle Andrew B. Masilang"><br><b>Masilang, Kyle Andrew B.</b></td>
+    <td align="center" width="25%"><img src="docs/readme/team/dela-cruz.jpg" width="140" height="140" alt="Lui B. Dela Cruz"><br><b>Dela Cruz, Lui B.</b></td>
+    <td align="center" width="25%"><img src="docs/readme/team/ortega.jpg" width="140" height="140" alt="Bernardo A. Ortega"><br><b>Ortega, Bernardo A.</b></td>
+    <td align="center" width="25%"><img src="docs/readme/team/rafols.jpg" width="140" height="140" alt="Eddjamarcus R. Rafols"><br><b>Rafols, Eddjamarcus R.</b></td>
+    <td align="center" width="25%"><img src="docs/readme/team/masilang.jpg" width="140" height="140" alt="Kyle Andrew B. Masilang"><br><b>Masilang, Kyle Andrew B.</b></td>
   </tr>
 </table>
+
+</div>
