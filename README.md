@@ -31,7 +31,7 @@
 All photographs are stored locally in `assets/images/`. Sources, authors, and licenses are listed in the in-page **Photo credits** dialog (footer > *Full credits*) and link back to the original Wikimedia Commons files.
 
 <details>
-<summary><b>For developers</b></summary>
+<summary><b>Project Architecture</b></summary>
 
 <h3>Structure</h3>
 
